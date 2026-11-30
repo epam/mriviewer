@@ -47,7 +47,7 @@
     "jszip": "^3.10.2",
     "react": "^18.3.1",
     "react-color": "^2.19.3",
-    "react-dnd": "^14.0.2",
+    "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
     "react-dom": "^18.3.1",
     "react-modal": "^3.14.2",
