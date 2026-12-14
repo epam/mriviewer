@@ -72,9 +72,9 @@ export default class MaterialFF {
             callbackMat(material);
           }
         },
-        /*(strFragmentSh) => {},*/
-        (e) => {
-          console.log('Shader load failed! because of error ' + e.target.status + ', ' + e.target.statusText);
+        undefined,
+        (error) => {
+          console.error('Shader load failed!', error);
         }
       );
     });

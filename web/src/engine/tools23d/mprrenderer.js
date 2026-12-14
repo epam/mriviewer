@@ -101,9 +101,9 @@ export default class MprRenderer {
     this.m_scene = new THREE.Scene();
 
     this.m_geo = new Array(NUM_PROJECTIONS);
-    this.m_geo[PROJECTION_X] = new THREE.Geometry();
-    this.m_geo[PROJECTION_Y] = new THREE.Geometry();
-    this.m_geo[PROJECTION_Z] = new THREE.Geometry();
+    this.m_geo[PROJECTION_X] = new THREE.BufferGeometry();
+    this.m_geo[PROJECTION_Y] = new THREE.BufferGeometry();
+    this.m_geo[PROJECTION_Z] = new THREE.BufferGeometry();
 
     this.m_material = new Array(NUM_PROJECTIONS);
     this.m_material[PROJECTION_X] = null;
@@ -148,9 +148,9 @@ export default class MprRenderer {
     this.m_geo[PROJECTION_X].dispose();
     this.m_geo[PROJECTION_Y].dispose();
     this.m_geo[PROJECTION_Z].dispose();
-    this.m_geo[PROJECTION_X] = new THREE.Geometry();
-    this.m_geo[PROJECTION_Y] = new THREE.Geometry();
-    this.m_geo[PROJECTION_Z] = new THREE.Geometry();
+    this.m_geo[PROJECTION_X] = new THREE.BufferGeometry();
+    this.m_geo[PROJECTION_Y] = new THREE.BufferGeometry();
+    this.m_geo[PROJECTION_Z] = new THREE.BufferGeometry();
 
     this.m_material[PROJECTION_X] = null;
     this.m_material[PROJECTION_Y] = null;
@@ -230,29 +230,10 @@ export default class MprRenderer {
       const v2 = new THREE.Vector3(XMin, YMax, Z_COORD);
       const v3 = new THREE.Vector3(XMax, YMax, Z_COORD);
       const geo = this.m_geo[i];
-      geo.vertices[0] = v0;
-      geo.vertices[1] = v1;
-      geo.vertices[2] = v2;
-      geo.vertices[3] = v3;
-
-      // add texture coordinates
-      //
-      //  (0,2) |        (1,0)
-      //  (1,1) |
-      //  ------+------> x
-      //        |
-      //        |
-      //  (0,0) v  y     (0,1)
-      //                 (1,2)
-      geo.faceVertexUvs[0][0] = [new THREE.Vector2(0.0, 1.0), new THREE.Vector2(1.0, 1.0), new THREE.Vector2(0.0, 0.0)];
-      geo.faceVertexUvs[0][1] = [new THREE.Vector2(1.0, 0.0), new THREE.Vector2(0.0, 0.0), new THREE.Vector2(1.0, 1.0)];
-      const normal = new THREE.Vector3();
-      THREE.Triangle.getNormal(v0, v1, v2, normal);
-
-      // eslint-disable-next-line
-      geo.faces[0] = new THREE.Face3(0, 1, 2, normal);
-      // eslint-disable-next-line
-      geo.faces[1] = new THREE.Face3(3, 2, 1, normal);
+      geo.setFromPoints([v0, v1, v2, v3]);
+      geo.setIndex([0, 1, 2, 3, 2, 1]);
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
+      geo.computeVertexNormals();
 
       const matTex2d = new MaterialTex2d();
       this.m_material[i] = matTex2d;

@@ -104,7 +104,8 @@ export default class AmbientTexture {
       this.materialAO.uniforms.curZ.value = z / (this.zDimAO - 1);
       this.materialAO.uniforms.curZ.needsUpdate = true;
       this.sceneBlur.overrideMaterial = this.materialAO;
-      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho, this.bufferTextureAO);
+      this.rendererBlur.setRenderTarget(this.bufferTextureAO);
+      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho);
       this.sceneBlur.overrideMaterial = null;
       gl.readPixels(0, 0, this.xDimAO, this.yDimAO, gl.RGBA, gl.UNSIGNED_BYTE, frameBuf);
       const zOffs = z * this.xDimAO * this.yDimAO;
