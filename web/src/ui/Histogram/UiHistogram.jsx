@@ -13,6 +13,7 @@ const NEED_TO_DRAW_VERTICAL_MARKS = false;
 export default class UiHistogram extends React.Component {
   constructor(props) {
     super(props);
+    this.m_canvas = React.createRef();
     this.m_histogram = [];
     this.m_numColors = 0;
 
@@ -157,7 +158,7 @@ export default class UiHistogram extends React.Component {
     if (this.m_transfFuncCallback === undefined || this.m_transfFuncUpdateCallback === undefined) {
       return;
     }
-    const box = this.refs.canvasHistogram.getBoundingClientRect();
+    const box = this.m_canvas.current.getBoundingClientRect();
     const xScr = evt.clientX - box.left;
     const yScr = evt.clientY - box.top;
     const needRender = this.m_transfFunc.onMouseDown(xScr, yScr);
@@ -170,7 +171,7 @@ export default class UiHistogram extends React.Component {
     if (this.m_transfFuncCallback === undefined || this.m_transfFuncUpdateCallback === undefined) {
       return;
     }
-    const box = this.refs.canvasHistogram.getBoundingClientRect();
+    const box = this.m_canvas.current.getBoundingClientRect();
     const xScr = evt.clientX - box.left;
     const yScr = evt.clientY - box.top;
     const needRender = this.m_transfFunc.onMouseUp(xScr, yScr);
@@ -183,7 +184,7 @@ export default class UiHistogram extends React.Component {
     if (this.m_transfFuncCallback === undefined || this.m_transfFuncUpdateCallback === undefined) {
       return;
     }
-    const box = this.refs.canvasHistogram.getBoundingClientRect();
+    const box = this.m_canvas.current.getBoundingClientRect();
     const xScr = evt.clientX - box.left;
     const yScr = evt.clientY - box.top;
     const needRender = this.m_transfFunc.onMouseMove(xScr, yScr);
@@ -193,12 +194,12 @@ export default class UiHistogram extends React.Component {
   }
 
   updateCanvas() {
-    if (this.refs.canvasHistogram === undefined) {
+    if (this.m_canvas.current === null) {
       return;
     }
-    const ctx = this.refs.canvasHistogram.getContext('2d');
-    const w = this.refs.canvasHistogram.clientWidth;
-    const h = this.refs.canvasHistogram.clientHeight;
+    const ctx = this.m_canvas.current.getContext('2d');
+    const w = this.m_canvas.current.clientWidth;
+    const h = this.m_canvas.current.clientHeight;
     ctx.fillStyle = 'rgb(220, 220, 220)';
     ctx.fillRect(0, 0, w, h);
 
@@ -344,7 +345,7 @@ export default class UiHistogram extends React.Component {
         style={{ cursor: 'initial' }}
       >
         <canvas
-          ref="canvasHistogram"
+          ref={this.m_canvas}
           width={cw}
           height={ch}
           onMouseDown={this.onMouseDown}
