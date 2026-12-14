@@ -95,6 +95,7 @@ const makeGl = ({ webgl2 = true, colorBufferFloat = true, floatLinear = true, fr
 
 const makeRenderer = (glOptions) => {
   mockState.gl = makeGl(glOptions);
+  mockState.renderer = null;
   const mount = document.createElement('div');
   return new VolumeRenderer3d({ width: 100, height: 100, mount, curFileDataType: { thresholdIsosurf: 0.5 } });
 };
@@ -180,6 +181,22 @@ describe('VolumeRenderer3d render pipeline', () => {
 });
 
 describe('VolumeRenderer3d capability gate', () => {
+  it('skips the WebGL2-only renderer on WebGL1 and tolerates interaction with the error view', () => {
+    const renderer = makeRenderer({ webgl2: false });
+    expect(mockState.renderer).toBeNull();
+    expect(renderer.screenshot()).toBeNull();
+    expect(() => {
+      renderer.onMouseDown(0, 0);
+      renderer.onMouseMove(1, 1);
+      renderer.onMouseUp(1, 1);
+      renderer.onMouseWheel({ deltaY: 1 });
+      renderer.resetPosition();
+      renderer.setEraserMode(true);
+      renderer.undoEraser();
+    }).not.toThrow();
+    expect(renderer.getRenderErrorReason()).toBe('webgl2');
+  });
+
   it.each([
     ['a WebGL1 context', { webgl2: false }, 'webgl2'],
     ['a context without EXT_color_buffer_float', { colorBufferFloat: false }, 'colorBufferFloat'],

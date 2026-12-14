@@ -73,7 +73,7 @@ export default class AmbientTexture {
     if (this.isWebGL2 === 0) {
       this.texVolumeAO = new THREE.DataTexture(this.ambientVolumeTexCPU, this.xTex, this.yTex, THREE.AlphaFormat);
     } else {
-      this.texVolumeAO = new THREE.DataTexture3D(this.ambientVolumeTexCPU, this.xDimAO, this.yDimAO, this.zDimAO);
+      this.texVolumeAO = new THREE.Data3DTexture(this.ambientVolumeTexCPU, this.xDimAO, this.yDimAO, this.zDimAO);
       this.texVolumeAO.format = THREE.RedFormat;
       //this.texVolumeAO.type = THREE.UnsignedByteType;
     }
