@@ -114,7 +114,7 @@ export default class MeshText2D extends Text2D {
       this.m_material.blendDst = THREE.OneMinusSrcAlphaFactor; // default
 
       // create quad geometry
-      this.m_geometry = new THREE.Geometry();
+      this.m_geometry = new THREE.BufferGeometry();
       // v2 ----- v3
       // |        |
       // |        |
@@ -139,31 +139,13 @@ export default class MeshText2D extends Text2D {
       const v2 = new THREE.Vector3(this.m_xMin, this.m_yMax, Z_COORD_TEXT);
       const v3 = new THREE.Vector3(this.m_xMax, this.m_yMax, Z_COORD_TEXT);
 
-      this.m_geometry.vertices.push(v0);
-      this.m_geometry.vertices.push(v1);
-      this.m_geometry.vertices.push(v2);
-      this.m_geometry.vertices.push(v3);
-
-      // console.log(`Texture text render max = ${X_TEXT_COORD_MAX} , ${Y_TEXT_COORD_MAX}`);
-
-      // add texture coordinates
-      this.m_geometry.faceVertexUvs[0].push([
-        new THREE.Vector2(0.0, 1.0 - Y_TEXT_COORD_MAX),
-        new THREE.Vector2(X_TEXT_COORD_MAX, 1.0 - Y_TEXT_COORD_MAX),
-        new THREE.Vector2(0.0, 1.0),
-      ]);
-      this.m_geometry.faceVertexUvs[0].push([
-        new THREE.Vector2(X_TEXT_COORD_MAX, 1.0),
-        new THREE.Vector2(0.0, 1.0),
-        new THREE.Vector2(X_TEXT_COORD_MAX, 1.0 - Y_TEXT_COORD_MAX),
-      ]);
-      const normal = new THREE.Vector3();
-      THREE.Triangle.getNormal(v0, v1, v2, normal);
-
-      // eslint-disable-next-line
-      this.m_geometry.faces.push(new THREE.Face3(0, 1, 2, normal));
-      // eslint-disable-next-line
-      this.m_geometry.faces.push(new THREE.Face3(3, 2, 1, normal));
+      this.m_geometry.setFromPoints([v0, v1, v2, v3]);
+      this.m_geometry.setIndex([0, 1, 2, 3, 2, 1]);
+      this.m_geometry.setAttribute(
+        'uv',
+        new THREE.Float32BufferAttribute([0, 1 - Y_TEXT_COORD_MAX, X_TEXT_COORD_MAX, 1 - Y_TEXT_COORD_MAX, 0, 1, X_TEXT_COORD_MAX, 1], 2)
+      );
+      this.m_geometry.computeVertexNormals();
 
       this.m_mesh = new THREE.Mesh(this.m_geometry, this.m_material);
       this.add(this.m_mesh);
@@ -184,22 +166,15 @@ export default class MeshText2D extends Text2D {
 
         // box geometry and mesh with this 2d simple texture material
         const Z_COORD_BOX = 0.06;
-        this.m_boxGeometry = new THREE.Geometry();
+        this.m_boxGeometry = new THREE.BufferGeometry();
         const vb0 = new THREE.Vector3(this.m_xMin, this.m_yMin, Z_COORD_BOX);
         const vb1 = new THREE.Vector3(this.m_xMax, this.m_yMin, Z_COORD_BOX);
         const vb2 = new THREE.Vector3(this.m_xMin, this.m_yMax, Z_COORD_BOX);
         const vb3 = new THREE.Vector3(this.m_xMax, this.m_yMax, Z_COORD_BOX);
-        this.m_boxGeometry.vertices.push(vb0);
-        this.m_boxGeometry.vertices.push(vb1);
-        this.m_boxGeometry.vertices.push(vb2);
-        this.m_boxGeometry.vertices.push(vb3);
-        let boxNormal;
-        THREE.Triangle.getNormal(vb0, vb1, vb2, boxNormal);
-
-        // eslint-disable-next-line
-        this.m_boxGeometry.faces.push(new THREE.Face3(0, 1, 2, boxNormal));
-        // eslint-disable-next-line
-        this.m_boxGeometry.faces.push(new THREE.Face3(3, 2, 1, boxNormal));
+        this.m_boxGeometry.setFromPoints([vb0, vb1, vb2, vb3]);
+        this.m_boxGeometry.setIndex([0, 1, 2, 3, 2, 1]);
+        this.m_boxGeometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+        this.m_boxGeometry.computeVertexNormals();
         this.m_boxMesh = new THREE.Mesh(this.m_boxGeometry, this.m_boxMaterial);
         this.add(this.m_boxMesh);
       });

@@ -74,38 +74,38 @@ export default class GeoRender {
   } // create tetra
 
   fromBufferGeometry(geoBuffered) {
-    const geo = new THREE.Geometry();
-    geo.fromBufferGeometry(geoBuffered);
-    geo.mergeVertices();
-
-    const numVertices = geo.vertices.length;
-    const numTriangles = geo.faces.length;
-    this.m_numVertices = numVertices;
-    this.m_numTriangles = numTriangles;
-    // console.log(`GeoRender. fromBufferGeometry. numVertices = ${numVertices}, numTriangles = ${numTriangles}`);
-    const INDICES_IN_TRI = 3;
-    const COORDS_IN_VERTEX = 4;
-    const NUM_0 = 0;
-    const NUM_1 = 1;
-    const NUM_2 = 2;
-    const NUM_3 = 3;
-    this.m_vertices = new Float32Array(numVertices * COORDS_IN_VERTEX);
-    this.m_indices = new Uint32Array(numTriangles * INDICES_IN_TRI);
-    // copy vertices from generator
-    for (let i = 0, j = 0; i < numVertices; i++, j += COORDS_IN_VERTEX) {
-      const vert = geo.vertices[i];
-      this.m_vertices[j + NUM_0] = vert.x;
-      this.m_vertices[j + NUM_1] = vert.y;
-      this.m_vertices[j + NUM_2] = vert.z;
-      this.m_vertices[j + NUM_3] = 1.0;
-    } // for (i) all vertices
-    // copy triangles from generator
-    for (let i = 0, j = 0; i < numTriangles; i++, j += INDICES_IN_TRI) {
-      const face = geo.faces[i];
-      this.m_indices[j + NUM_0] = face.a;
-      this.m_indices[j + NUM_1] = face.b;
-      this.m_indices[j + NUM_2] = face.c;
-    } // for (i) all triangles
+    const positions = geoBuffered.getAttribute('position');
+    const uniqueVertices = [];
+    const vertexMap = new Map();
+    const remapped = [];
+    // Preserve Geometry.mergeVertices()'s position-only, four-decimal welding.
+    const precision = 10000;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const y = positions.getY(i);
+      const z = positions.getZ(i);
+      const key = `${Math.round(x * precision)}_${Math.round(y * precision)}_${Math.round(z * precision)}`;
+      if (!vertexMap.has(key)) {
+        vertexMap.set(key, uniqueVertices.length / 4);
+        uniqueVertices.push(x, y, z, 1);
+      }
+      remapped.push(vertexMap.get(key));
+    }
+    const sourceIndices = geoBuffered.getIndex();
+    const count = sourceIndices ? sourceIndices.count : positions.count;
+    const indices = [];
+    for (let i = 0; i < count; i += 3) {
+      const a = remapped[sourceIndices ? sourceIndices.getX(i) : i];
+      const b = remapped[sourceIndices ? sourceIndices.getX(i + 1) : i + 1];
+      const c = remapped[sourceIndices ? sourceIndices.getX(i + 2) : i + 2];
+      if (a !== b && b !== c && c !== a) {
+        indices.push(a, b, c);
+      }
+    }
+    this.m_numVertices = uniqueVertices.length / 4;
+    this.m_numTriangles = indices.length / 3;
+    this.m_vertices = new Float32Array(uniqueVertices);
+    this.m_indices = new Uint32Array(indices);
     return GEO_ERROR_OK;
   }
 

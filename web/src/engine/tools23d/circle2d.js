@@ -58,7 +58,8 @@ export default class Circle2D {
     // console.log(`numAngles = ${numAngles}`);
 
     // create geometry holder
-    this.m_geo = new THREE.Geometry();
+    const vertices = [];
+    const indices = [];
 
     // generate vertex pairs on each angle
     //
@@ -79,23 +80,20 @@ export default class Circle2D {
       const y1 = yCenter + (yRadius + lineWidth) * Math.sin(angle);
       const v0 = new THREE.Vector3(x0, y0, CIRCLE_2D_Z_COORDINATE);
       const v1 = new THREE.Vector3(x1, y1, CIRCLE_2D_Z_COORDINATE);
-      this.m_geo.vertices.push(v0);
-      this.m_geo.vertices.push(v1);
+      vertices.push(v0);
+      vertices.push(v1);
     } // for (a) all angles
 
     // generate faces, based on vertices pairs, just added to geometry
-    const normal = new THREE.Vector3(0.0, 0.0, 1.0);
     for (let a = 0; a < numAngles; a++) {
       const is = a * TWICE;
       const anext = a + 1 < numAngles ? a + 1 : 0;
       const ie = anext * TWICE;
-      // const faceA = new THREE.Face3(is, ie, ie + 1, normal);
-      // const faceB = new THREE.Face3(ie + 1, is + 1, is, normal);
-      const faceA = new THREE.Face3(is, is + 1, ie + 1, normal);
-      const faceB = new THREE.Face3(ie + 1, ie, is, normal);
-      this.m_geo.faces.push(faceA);
-      this.m_geo.faces.push(faceB);
+      indices.push(is, is + 1, ie + 1, ie + 1, ie, is);
     } // for (a)
+    this.m_geo = new THREE.BufferGeometry().setFromPoints(vertices);
+    this.m_geo.setIndex(indices);
+    this.m_geo.computeVertexNormals();
     this.m_mesh = new THREE.Mesh(this.m_geo, matColor2d.m_material);
     this.m_scene.add(this.m_mesh);
     // console.log(`Line added to scene: ${xs},${ys} -> ${xe},${ye} `);

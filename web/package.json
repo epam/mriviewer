@@ -54,14 +54,14 @@
     "react-redux": "^9.3.1",
     "redux": "5.0.1",
     "seedrandom": "^3.0.5",
-    "three": "0.101.1"
+    "three": "0.137.0"
   },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "^5.30.7",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/react": "^19.3.3",
