@@ -54,6 +54,9 @@ vi.mock('./orbitcontrol', () => ({
 
 vi.mock('./volumeFilter3d', () => ({
   default: class FakeVolumeFilter {
+    constructor() {
+      this.isVolumeTextureReady = true;
+    }
     createUpdatableVolumeTex() {
       return {};
     }
@@ -101,6 +104,7 @@ const NON_EMPTY_MIN = { x: 0, y: 0, z: 0 };
 const NON_EMPTY_MAX = { x: 1, y: 1, z: 1 };
 
 const markMaterialsReady = (renderer) => {
+  renderer.planeGeometry = {};
   renderer.matVolumeRender = {};
   renderer.matBF = {};
   renderer.matFF = {};
@@ -109,6 +113,24 @@ const markMaterialsReady = (renderer) => {
 };
 
 describe('VolumeRenderer3d render pipeline', () => {
+  it.each([false, true])('selects full-volume mode regardless of shader load order (reverse: %s)', (reverse) => {
+    const pending = [];
+    const load = vi.spyOn(FileLoader.prototype, 'load').mockImplementation((_url, onLoad) => pending.push(onLoad));
+    try {
+      const renderer = makeRenderer({});
+      renderer.initWithVolume({ m_xDim: 4, m_yDim: 4, m_zDim: 4 }, BOX, NON_EMPTY_MIN, NON_EMPTY_MAX, false, true);
+      while (pending.length) {
+        const onLoad = reverse ? pending.pop() : pending.shift();
+        onLoad('void main() {}');
+      }
+      expect(renderer.isReadyToRender()).toBe(true);
+      expect(renderer.matVolumeRender.defines.isoRenderFlag).toBe(3);
+      expect(renderer.matRenderToTexture.defines.isoRenderFlag).toBe(3);
+    } finally {
+      load.mockRestore();
+    }
+  });
+
   it('initializes a volume and renders each pass into its intended target', () => {
     // Exercise real Three.js geometry and materials; only GPU work and shader I/O are stubbed.
     const load = vi.spyOn(FileLoader.prototype, 'load').mockImplementation((_url, onLoad) => onLoad('void main() {}'));
@@ -121,6 +143,7 @@ describe('VolumeRenderer3d render pipeline', () => {
       expect(renderer.matWireFrame.uniforms.texBF.value).toBe(renderer.bfTexture.texture);
       renderer.render();
 
+      expect(renderer.camera.matrixWorld.elements[14]).toBeCloseTo(1.5);
       expect(mockState.renderer.passes).toEqual([
         renderer.bfTexture,
         renderer.ffTexture,
@@ -128,9 +151,31 @@ describe('VolumeRenderer3d render pipeline', () => {
         renderer.renderToTexture,
         null,
       ]);
+      expect(renderer.canvas3d.dataset.renderReady).toBe('true');
     } finally {
       load.mockRestore();
     }
+  });
+
+  it('waits for volume filtering and clip geometry before drawing the scene', () => {
+    const renderer = makeRenderer({});
+    markMaterialsReady(renderer);
+    renderer.volumeUpdater = { isVolumeTextureReady: false };
+    expect(renderer.isReadyToRender()).toBe(false);
+    renderer.volumeUpdater.isVolumeTextureReady = true;
+    expect(renderer.isReadyToRender()).toBe(true);
+    renderer.planeGeometry = null;
+    expect(renderer.isReadyToRender()).toBe(false);
+  });
+
+  it('reports a shader timeout when volume filtering never finishes', () => {
+    const renderer = makeRenderer({});
+    markMaterialsReady(renderer);
+    renderer.volumeUpdater = { isVolumeTextureReady: false };
+    renderer.sceneReadyStartTime = Date.now() - 60000;
+    renderer.render();
+    expect(renderer.getRenderErrorReason()).toBe('shader');
+    expect(mockState.renderer.renderCalls).toBe(0);
   });
 });
 

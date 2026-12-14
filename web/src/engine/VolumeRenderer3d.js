@@ -823,6 +823,7 @@ export default class VolumeRenderer3d {
     this.vBoxVirt.z = box.z / sideMax;
     this.isoThreshold = this.curFileDataType.thresholdIsosurf;
     this.volume = volume;
+    this.canvas3d.dataset.renderReady = 'false';
     this.nonEmptyBoxMin = nonEmptyBoxMin;
     this.nonEmptyBoxMax = nonEmptyBoxMax;
     // remove old sphere
@@ -854,6 +855,13 @@ export default class VolumeRenderer3d {
     let matFfThreeGS = null;
     let matIntetpl = null;
     let matScreenTex = null;
+    const applyInitialRenderMode = () => {
+      if (isFULL3D) {
+        this.switchToFullVolumeRender();
+      } else {
+        this.switchToVolumeRender();
+      }
+    };
     if (this.sceneClipPlane) {
       this.sceneClipPlane = new THREE.Scene();
     }
@@ -1083,6 +1091,7 @@ export default class VolumeRenderer3d {
         );
         mat.uniforms.needsUpdate = true;
         this.matRenderToTexture = mat;
+        applyInitialRenderMode();
         this.sceneReadyCounter++;
       }
     );
@@ -1154,11 +1163,7 @@ export default class VolumeRenderer3d {
         mat.uniforms.needsUpdate = true;
         this.scene.add(this.mesh);
         this.matVolumeRender = mat;
-        if (isFULL3D) {
-          this.switchToFullVolumeRender();
-        } else {
-          this.switchToVolumeRender();
-        }
+        applyInitialRenderMode();
         this.mesh.material = this.matVolumeRender;
         this.meshSphere.material = this.matVolumeRender;
         this.sceneReadyCounter++;
@@ -1260,10 +1265,18 @@ export default class VolumeRenderer3d {
 
   /** Check is scene ready to render */
   isReadyToRender() {
+    if (this.volumeUpdater !== null && !this.volumeUpdater.isVolumeTextureReady) {
+      return false;
+    }
     if (this.sceneReadyCounter !== SCENE_READY_COUNTER_OK) {
       return false;
     }
-    const matReady = this.matVolumeRender !== null && this.matBF !== null && this.matFF !== null && this.matRenderToTexture !== null;
+    const matReady =
+      this.planeGeometry !== null &&
+      this.matVolumeRender !== null &&
+      this.matBF !== null &&
+      this.matFF !== null &&
+      this.matRenderToTexture !== null;
     if (!matReady) {
       return false;
     }
@@ -1279,7 +1292,13 @@ export default class VolumeRenderer3d {
     const state = evaluateReadyState({
       readyCounter: this.sceneReadyCounter,
       expectedCounter: SCENE_READY_COUNTER_OK,
-      materialsReady: this.matVolumeRender !== null && this.matBF !== null && this.matFF !== null && this.matRenderToTexture !== null,
+      materialsReady:
+        this.planeGeometry !== null &&
+        this.matVolumeRender !== null &&
+        this.matBF !== null &&
+        this.matFF !== null &&
+        this.matRenderToTexture !== null &&
+        (this.volumeUpdater === null || this.volumeUpdater.isVolumeTextureReady),
       elapsedMs,
       timeoutMs: SCENE_READY_TIMEOUT_MS,
     });
@@ -1334,6 +1353,9 @@ export default class VolumeRenderer3d {
       }
 
       if (this.renderScene === SCENE_TYPE_RAYCAST) {
+        // Clipping and lighting use these matrices before WebGLRenderer updates them.
+        this.scene.updateMatrixWorld();
+        this.camera.updateMatrixWorld();
         this.updateLightDir();
         this.updateClipPlaneGeometry();
         this.updateCutPlanes();
@@ -1383,6 +1405,7 @@ export default class VolumeRenderer3d {
         }
         //this.renderer.render(this.sceneSphereWireFrame, this.camera);
         this.renderer.autoClearDepth = true;
+        this.canvas3d.dataset.renderReady = 'true';
         //this.renderer.clear();
         /*
         this.renderer.clear();

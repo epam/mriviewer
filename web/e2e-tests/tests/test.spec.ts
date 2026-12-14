@@ -122,6 +122,7 @@ test.describe('Displaying a 2D model', () => {
     await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
     await viewerPage2d.switchTo3DViewer();
 
+    await expect(viewerPage2d.canvas3D).toHaveAttribute('data-render-ready', 'true');
     await takeElementScreenshot(page, viewerPage2d.canvas3D);
     expect(runtimeErrors).toEqual([]);
   });

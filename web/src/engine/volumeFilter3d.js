@@ -18,6 +18,7 @@ import Eraser from './Eraser';
 /** Class VolumeFilter3d is used for 3d render */
 export default class VolumeFilter3d {
   constructor() {
+    this.isVolumeTextureReady = false;
     this.transferFunc = null;
     this.xDim = 0;
     this.yDim = 0;
@@ -138,6 +139,7 @@ export default class VolumeFilter3d {
     console.log('blur material NOT null');
     this.setVolumeTextureWebGL2(blurSigma);
     this.updatableTexture.needsUpdate = true;
+    this.isVolumeTextureReady = true;
   }
 
   updateVolumeTextureWithMask() {
@@ -316,6 +318,7 @@ export default class VolumeFilter3d {
    * @return (object) Created texture
    */
   createUpdatableVolumeTex(volume, isRoiVolume, roiColors) {
+    this.isVolumeTextureReady = false;
     this.arrPixels = volume.m_dataArray;
     const xDim = volume.m_xDim;
     const yDim = volume.m_yDim;
@@ -375,6 +378,8 @@ export default class VolumeFilter3d {
     this.updatableTexture.minFilter = THREE.LinearFilter;
     if (this.zDim > 1) {
       this.initRenderer(isRoiVolume, roiColors);
+    } else {
+      this.isVolumeTextureReady = true;
     }
     this.updatableTexture.needsUpdate = true;
     this.eraser = new Eraser();
