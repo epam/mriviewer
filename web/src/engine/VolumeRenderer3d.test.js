@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { FileLoader } from 'three';
 
 const mockState = { gl: null, renderer: null };
 
@@ -9,6 +10,8 @@ vi.mock('three', async (importOriginal) => {
       this.domElement = params.canvas;
       this.renderTargets = [];
       this.renderCalls = 0;
+      this.passes = [];
+      this.state = { buffers: { depth: { setClear() {} } } };
       this.glStatus = 0;
       mockState.renderer = this;
     }
@@ -19,9 +22,12 @@ vi.mock('three', async (importOriginal) => {
     setClearColor() {}
     setRenderTarget(target) {
       this.renderTargets.push(target);
+      this.target = target;
     }
+    clear() {}
     render() {
       this.renderCalls += 1;
+      this.passes.push(this.target);
     }
   }
   return { ...actual, WebGLRenderer: FakeWebGLRenderer };
@@ -39,7 +45,23 @@ vi.mock('./GlSelector', () => ({
   },
 }));
 
-vi.mock('./orbitcontrol', () => ({ default: class FakeOrbitControl {} }));
+vi.mock('./orbitcontrol', () => ({
+  default: class FakeOrbitControl {
+    setMesh() {}
+    setWireMesh() {}
+  },
+}));
+
+vi.mock('./volumeFilter3d', () => ({
+  default: class FakeVolumeFilter {
+    createUpdatableVolumeTex() {
+      return {};
+    }
+    createTransferFuncTexture() {
+      return {};
+    }
+  },
+}));
 
 import VolumeRenderer3d from './VolumeRenderer3d';
 
@@ -85,6 +107,32 @@ const markMaterialsReady = (renderer) => {
   renderer.matRenderToTexture = {};
   renderer.sceneReadyCounter = SCENE_READY_COUNTER_OK;
 };
+
+describe('VolumeRenderer3d render pipeline', () => {
+  it('initializes a volume and renders each pass into its intended target', () => {
+    // Exercise real Three.js geometry and materials; only GPU work and shader I/O are stubbed.
+    const load = vi.spyOn(FileLoader.prototype, 'load').mockImplementation((_url, onLoad) => onLoad('void main() {}'));
+    try {
+      const renderer = makeRenderer({});
+      renderer.initWithVolume({ m_xDim: 4, m_yDim: 4, m_zDim: 4 }, BOX, NON_EMPTY_MIN, NON_EMPTY_MAX, false, false);
+
+      expect(renderer.isReadyToRender()).toBe(true);
+      expect(renderer.geometry.getAttribute('uvw').count).toBe(36);
+      expect(renderer.matWireFrame.uniforms.texBF.value).toBe(renderer.bfTexture.texture);
+      renderer.render();
+
+      expect(mockState.renderer.passes).toEqual([
+        renderer.bfTexture,
+        renderer.ffTexture,
+        renderer.ffTexture,
+        renderer.renderToTexture,
+        null,
+      ]);
+    } finally {
+      load.mockRestore();
+    }
+  });
+});
 
 describe('VolumeRenderer3d capability gate', () => {
   it.each([

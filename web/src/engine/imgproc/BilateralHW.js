@@ -133,7 +133,8 @@ export default class BilateralHW {
       this.m_material.uniforms.curZ.value = z / this.m_zDim;
       this.m_material.uniforms.curZ.needsUpdate = true;
 
-      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho, this.bufferTexture);
+      this.rendererBlur.setRenderTarget(this.bufferTexture);
+      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho);
       this.gl.readPixels(0, 0, this.m_xDim, this.m_yDim, this.gl.RGBA, this.gl.UNSIGNED_BYTE, this.m_frameBuf);
       const zOffs = z * this.m_xDim * this.m_yDim;
       for (let y = 0; y < this.m_yDim; y++) {

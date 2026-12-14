@@ -114,12 +114,12 @@ export default class Graphics23d {
 
   fov2Tan(fov) {
     const HALF = 0.5;
-    return Math.tan(THREE.Math.degToRad(HALF * fov));
+    return Math.tan(THREE.MathUtils.degToRad(HALF * fov));
   }
 
   tan2Fov(tan) {
     const TWICE = 2.0;
-    return THREE.Math.radToDeg(Math.atan(tan)) * TWICE;
+    return THREE.MathUtils.radToDeg(Math.atan(tan)) * TWICE;
   }
 
   /**

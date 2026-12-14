@@ -169,9 +169,6 @@ export default class VolumeRenderer3d {
     // tetra geometry seems to be unused!
     // this.createTetraGeometry();
 
-    this.renderer.gammaInput = true;
-    this.renderer.gammaOutput = true;
-
     this.RENDER_STATE = {
       ENABLED: 0,
       ONCE: 1,
@@ -276,8 +273,8 @@ export default class VolumeRenderer3d {
     const normalsAttribute = new Float32Array(normals);
     const indAttribute = new Uint8Array(indices);
 
-    this.geometrySphere.addAttribute('position', new THREE.BufferAttribute(posAttribute, NUM_3));
-    this.geometrySphere.addAttribute('normal', new THREE.BufferAttribute(normalsAttribute, NUM_3));
+    this.geometrySphere.setAttribute('position', new THREE.BufferAttribute(posAttribute, NUM_3));
+    this.geometrySphere.setAttribute('normal', new THREE.BufferAttribute(normalsAttribute, NUM_3));
     this.geometrySphere.setIndex(new THREE.BufferAttribute(indAttribute, 1));
     this.computeGeometrySphereUVs();
     this.meshSphere = new THREE.Mesh(this.geometrySphere);
@@ -310,12 +307,12 @@ export default class VolumeRenderer3d {
 
   fov2Tan(fov) {
     const HALF = 0.5;
-    return Math.tan(THREE.Math.degToRad(HALF * fov));
+    return Math.tan(THREE.MathUtils.degToRad(HALF * fov));
   }
 
   tan2Fov(tan) {
     const TWICE = 2.0;
-    return THREE.Math.radToDeg(Math.atan(tan)) * TWICE;
+    return THREE.MathUtils.radToDeg(Math.atan(tan)) * TWICE;
   }
 
   /**
@@ -693,7 +690,7 @@ export default class VolumeRenderer3d {
         // eslint-disable-next-line
         uvw[i * VAL_3 + 2] = vz;
       }
-      this.geometry.addAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
+      this.geometry.setAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
       this.geometry.getAttribute('uvw').needsUpdate = true;
     }
   }
@@ -716,7 +713,7 @@ export default class VolumeRenderer3d {
         // eslint-disable-next-line
         uvw[i * VAL_3 + 2] = +vz / this.vBoxVirt.z; // / this.vBoxVirt.z; //(vz + this.geo_offset1.z) * this.geo_scale.z  + this.geo_offset2.z;
       }
-      this.geometrySphere.addAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
+      this.geometrySphere.setAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
       this.geometrySphere.getAttribute('uvw').needsUpdate = true;
     }
 
@@ -738,14 +735,14 @@ export default class VolumeRenderer3d {
         uvw[j + OFF_1] = vy;
         uvw[j + OFF_2] = vz;
       } // for (i)
-      // this.geometrySphere.addAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
+      // this.geometrySphere.setAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
       this.geometrySphere.uvw = uvw;
     } // if need face uv
   }
 
   createClipPlaneGeometry() {
     const matClipPlane = new MaterialClipPlane();
-    matClipPlane.create(this.bfTexture, (mat) => {
+    matClipPlane.create(this.bfTexture.texture, (mat) => {
       // eslint-disable-next-line
       this.planeGeometry = new THREE.PlaneBufferGeometry(2, 2);
       const plane = new THREE.Mesh(this.planeGeometry, mat);
@@ -757,9 +754,9 @@ export default class VolumeRenderer3d {
     const VAL_3 = 3;
     const uvw = new Float32Array(this.planeGeometry.getAttribute('position').count * VAL_3);
     const l2w = new THREE.Matrix4();
-    l2w.getInverse(this.mesh.matrix);
+    l2w.copy(this.mesh.matrix).invert();
     const invPerspective = new THREE.Matrix4();
-    invPerspective.getInverse(this.camera.projectionMatrix);
+    invPerspective.copy(this.camera.projectionMatrix).invert();
     const invView = new THREE.Matrix4();
     invView.copy(this.camera.matrixWorld);
     for (let i = 0; i < this.planeGeometry.getAttribute('position').count; i++) {
@@ -786,15 +783,15 @@ export default class VolumeRenderer3d {
       // eslint-disable-next-line
       uvw[i * VAL_3 + 2] = v.z;
     }
-    this.planeGeometry.addAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
+    this.planeGeometry.setAttribute('uvw', new THREE.BufferAttribute(uvw, VAL_3));
     this.planeGeometry.getAttribute('uvw').needsUpdate = true;
   }
 
   getScreen2WorldTransform() {
     const l2w = new THREE.Matrix4();
-    l2w.getInverse(this.mesh.matrix);
+    l2w.copy(this.mesh.matrix).invert();
     const s2w = new THREE.Matrix4();
-    s2w.getInverse(this.camera.projectionMatrix);
+    s2w.copy(this.camera.projectionMatrix).invert();
     const invView = new THREE.Matrix4();
     invView.copy(this.camera.matrixWorld);
     s2w.multiply(invView);
@@ -834,7 +831,7 @@ export default class VolumeRenderer3d {
 
     // create new sphere
     const matWCloader = new MaterialWC();
-    this.matWireFrame = matWCloader.create(this.bfTexture, this.ffTexture);
+    this.matWireFrame = matWCloader.create(null, null);
     // const matColor = new MaterialColor2d();
     // this.matColor23d = matColor.create();
 
@@ -873,9 +870,7 @@ export default class VolumeRenderer3d {
     }
     this.mesh = null;
     // Create geometry
-    this.geometry = new THREE.BufferGeometry();
-    //this.geometry.fromGeometry(new THREE.BoxGeometry(this.vBoxVirt.x, this.vBoxVirt.y, this.vBoxVirt.z));
-    this.geometry.fromGeometry(new THREE.BoxGeometry(1.0, 1.0, 1.0));
+    this.geometry = new THREE.BoxGeometry(1.0, 1.0, 1.0).toNonIndexed();
     // Compute texture coordinates
 
     // compute UVW
@@ -988,16 +983,16 @@ export default class VolumeRenderer3d {
     this.createClipPlaneGeometry();
 
     if (this.matWireFrame) {
-      this.matWireFrame.uniforms.texBF.value = this.bfTexture;
+      this.matWireFrame.uniforms.texBF.value = this.bfTexture.texture;
       this.matWireFrame.uniforms.texBF.needsUpdate = true;
-      this.matWireFrame.uniforms.texFF.value = this.ffTexture;
+      this.matWireFrame.uniforms.texFF.value = this.ffTexture.texture;
       this.matWireFrame.uniforms.texFF.needsUpdate = true;
     }
 
     // create material for screen texture mapping
     // Used to map backface texture to frontface geom
     matScreenTex = new MaterialScreenTexMap();
-    this.matScreenTex = matScreenTex.create(this.ffTexture);
+    this.matScreenTex = matScreenTex.create(this.ffTexture.texture);
     // Create material for back face render
     matBfThreeGS = new MaterialBF();
     matBfThreeGS.create((mat) => {
@@ -1207,9 +1202,9 @@ export default class VolumeRenderer3d {
     }
     const mtx = new THREE.Matrix4();
     if (this.renderScene === SCENE_TYPE_SPHERE) {
-      mtx.getInverse(mtx.extractRotation(this.meshSphere.matrix));
+      mtx.extractRotation(this.meshSphere.matrix).invert();
     } else {
-      mtx.getInverse(mtx.extractRotation(this.mesh.matrix));
+      mtx.extractRotation(this.mesh.matrix).invert();
     }
     const xAxis = new THREE.Vector3(-1.0, 0.0, 0.0);
     const yAxis = new THREE.Vector3(0.0, -1.0, 0.0);
@@ -1247,11 +1242,11 @@ export default class VolumeRenderer3d {
     }
 
     const mtx = new THREE.Matrix4();
-    //mtx.getInverse(mtx.extractRotation(this.mesh.matrix));
+    //mtx.extractRotation(this.mesh.matrix).invert();
     if (this.renderScene === SCENE_TYPE_RAYCAST) {
-      mtx.getInverse(mtx.extractRotation(this.mesh.matrix));
+      mtx.extractRotation(this.mesh.matrix).invert();
     } else {
-      mtx.getInverse(mtx.extractRotation(this.meshSphere.matrix));
+      mtx.extractRotation(this.meshSphere.matrix).invert();
     }
     const lightDir = new THREE.Vector3(1.0, 1.0, 1.0);
     lightDir.normalize();
@@ -1347,7 +1342,7 @@ export default class VolumeRenderer3d {
         this.renderer.clear();
         this.renderer.state.buffers.depth.setClear(0);
         this.scene.overrideMaterial = this.matBF;
-        this.renderer.render(this.scene, this.camera, this.bfTexture);
+        this.renderer.render(this.scene, this.camera);
         const glC = this.renderer.getContext();
         if (this.isEraseMode && !this.lockEraserBuffersUpdating) {
           glC.readPixels(0, 0, this.windowWidth, this.windowHeight, glC.RGBA, glC.FLOAT, this.bufferBFTextureCPU);
@@ -1356,25 +1351,27 @@ export default class VolumeRenderer3d {
         this.renderer.clear();
         this.renderer.state.buffers.depth.setClear(1);
         // render clip plane without depth test
-        this.renderer.render(this.sceneClipPlane, this.camera, this.ffTexture);
+        this.renderer.render(this.sceneClipPlane, this.camera);
         // enable test again
         this.scene.overrideMaterial = this.matFF;
-        this.renderer.render(this.scene, this.camera, this.ffTexture);
+        this.renderer.render(this.scene, this.camera);
         if (this.isEraseMode && !this.lockEraserBuffersUpdating) {
           glC.readPixels(0, 0, this.windowWidth, this.windowHeight, glC.RGBA, glC.FLOAT, this.bufferFFTextureCPU);
         }
 
-        this.renderer.setRenderTarget();
+        this.renderer.setRenderTarget(this.renderToTexture);
         this.renderer.clear();
         this.renderer.state.buffers.depth.setClear(0);
 
         this.scene.overrideMaterial = this.matRenderToTexture;
-        this.renderer.render(this.scene, this.camera, this.renderToTexture);
+        this.renderer.render(this.scene, this.camera);
         if (this.isEraseMode && !this.lockEraserBuffersUpdating) {
           glC.readPixels(0, 0, this.xSmallTexSize, this.ySmallTexSize, glC.RGBA, glC.FLOAT, this.bufferRenderToTextureCPU);
         }
         // get a reference to the internal WebGL rendering context
         this.scene.overrideMaterial = null;
+        this.renderer.setRenderTarget(null);
+        this.renderer.clear();
         this.renderer.render(this.scene, this.camera);
         // Render wireframe mesh
         this.renderer.autoClearDepth = false;

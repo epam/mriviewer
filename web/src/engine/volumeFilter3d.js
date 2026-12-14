@@ -178,7 +178,8 @@ export default class VolumeFilter3d {
       this.material.uniforms.curZ.value = z / this.zDim;
       this.material.uniforms.curZ.needsUpdate = true;
 
-      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho, this.bufferTexture);
+      this.rendererBlur.setRenderTarget(this.bufferTexture);
+      this.rendererBlur.render(this.sceneBlur, this.cameraOrtho);
       gl.readPixels(0, 0, this.xDim, this.yDim, gl.RGBA, gl.UNSIGNED_BYTE, frameBuf);
       const zOffs = z * this.xDim * this.yDim;
       for (let y = 0; y < this.yDim; y++) {

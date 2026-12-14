@@ -64,17 +64,9 @@ export default class Line2D {
     const v2 = new THREE.Vector3(xe - vNorm.x, ye - vNorm.y, LINE_2D_Z_COORDINATE);
     const v3 = new THREE.Vector3(xe + vNorm.x, ye + vNorm.y, LINE_2D_Z_COORDINATE);
 
-    this.m_geo = new THREE.Geometry();
-    this.m_geo.vertices.push(v0);
-    this.m_geo.vertices.push(v1);
-    this.m_geo.vertices.push(v2);
-    this.m_geo.vertices.push(v3);
-
-    const normal = new THREE.Vector3(0.0, 0.0, 1.0);
-    // eslint-disable-next-line
-    this.m_geo.faces.push(new THREE.Face3(0, 1, 3, normal));
-    // eslint-disable-next-line
-    this.m_geo.faces.push(new THREE.Face3(3, 2, 0, normal));
+    this.m_geo = new THREE.BufferGeometry().setFromPoints([v0, v1, v2, v3]);
+    this.m_geo.setIndex([0, 1, 3, 3, 2, 0]);
+    this.m_geo.computeVertexNormals();
 
     //this.planeGeometry = new THREE.PlaneBufferGeometry(0.5, 0.5);
     //const plane = new THREE.Mesh(this.planeGeometry, matColor2d.m_material);

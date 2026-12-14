@@ -114,6 +114,8 @@ test.describe('Displaying a 2D model', () => {
   });
 
   test('should check the 3D viewer', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
     const homePage = new HomePage(page);
     const viewerPage2d = new ViewerPage2d(page);
 
@@ -121,6 +123,7 @@ test.describe('Displaying a 2D model', () => {
     await viewerPage2d.switchTo3DViewer();
 
     await takeElementScreenshot(page, viewerPage2d.canvas3D);
+    expect(runtimeErrors).toEqual([]);
   });
 
   test('should download the image a 2D model ', async ({ page }) => {
