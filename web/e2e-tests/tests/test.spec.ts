@@ -99,6 +99,24 @@ test.describe('Displaying a 2D model', () => {
     await takeElementScreenshot(page, viewerPage2d.topToolbar);
   });
 
+  test('should show and dismiss a toolbar tooltip', async ({ page }) => {
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
+    await new HomePage(page).open16BitsFileFromDevice(DCM_FILE_PATHS);
+    const button = page.getByTestId('left-toolbar').getByRole('button').first();
+    await button.hover();
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveAttribute('data-popper-placement', /^(top|bottom|left|right)/);
+    const box = await tooltip.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    await page.mouse.move(9999, 9999);
+    await expect(tooltip).toBeHidden();
+    expect(runtimeErrors).toEqual([]);
+  });
+
   test('should check the left toolbar', async ({ page }) => {
     const homePage = new HomePage(page);
 

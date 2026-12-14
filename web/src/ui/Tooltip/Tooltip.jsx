@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useState } from 'react';
-import { usePopper } from 'react-popper';
+import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { createPopper } from '@popperjs/core';
 
 import css from './Tooltip.module.css';
 
@@ -14,13 +14,19 @@ export const Tooltip = ({ children, content, placement = 'bottom' }) => {
   const [popperEl, setPopperEl] = useState(null);
   const [arrowEl, setArrowEl] = useState(null);
 
-  const { styles, attributes } = usePopper(refEl, popperEl, {
-    modifiers: [
-      { name: 'offset', enabled: true, options: { offset: [0, 10] } },
-      { name: 'arrow', options: { element: arrowEl } },
-    ],
-    placement,
-  });
+  useLayoutEffect(() => {
+    if (!refEl || !popperEl) {
+      return;
+    }
+    const popper = createPopper(refEl, popperEl, {
+      modifiers: [
+        { name: 'offset', enabled: true, options: { offset: [0, 10] } },
+        { name: 'arrow', options: { element: arrowEl } },
+      ],
+      placement,
+    });
+    return () => popper.destroy();
+  }, [refEl, popperEl, arrowEl, placement]);
 
   const hide = useCallback(() => setIsOpen(false), []);
   const show = useCallback(() => setIsOpen(true), []);
@@ -31,9 +37,9 @@ export const Tooltip = ({ children, content, placement = 'bottom' }) => {
         {children}
       </div>
       {isOpen && (
-        <div className={css.tooltip} ref={setPopperEl} style={{ ...styles.popper }} {...attributes.popper}>
+        <div className={css.tooltip} ref={setPopperEl} role="tooltip">
           <div className={css.body}>{content}</div>
-          <div ref={setArrowEl} style={styles.arrow} className={css.arrow} {...attributes.popper} />
+          <div ref={setArrowEl} className={css.arrow} />
         </div>
       )}
     </>
