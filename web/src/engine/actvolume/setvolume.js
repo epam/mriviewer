@@ -320,7 +320,7 @@ export default class VolumeFilter3d {
         this.RoiVolumeTex = new THREE.DataTexture(this.bufferRoi, this.xTex, this.yTex, THREE.AlphaFormat);
       } else {
         this.set3DTextureFrom4Bytes();
-        this.RoiVolumeTex = new THREE.DataTexture3D(this.bufferRoi, this.xDim, this.yDim, this.zDim);
+        this.RoiVolumeTex = new THREE.Data3DTexture(this.bufferRoi, this.xDim, this.yDim, this.zDim);
         this.RoiVolumeTex.format = THREE.RedFormat; //RedFormat?
         this.RoiVolumeTex.type = THREE.UnsignedByteType;
       }
@@ -349,7 +349,7 @@ export default class VolumeFilter3d {
     if (this.isWebGL2 === 0) {
       this.origVolumeTex = new THREE.DataTexture(this.bufferR, this.xTex, this.yTex, THREE.AlphaFormat);
     } else {
-      this.origVolumeTex = new THREE.DataTexture3D(this.bufferR, this.xDim, this.yDim, this.zDim);
+      this.origVolumeTex = new THREE.Data3DTexture(this.bufferR, this.xDim, this.yDim, this.zDim);
       this.origVolumeTex.format = THREE.RedFormat;
       this.origVolumeTex.type = THREE.UnsignedByteType;
       this.origVolumeTex.wrapR = THREE.ClampToEdgeWrapping;
@@ -372,7 +372,7 @@ export default class VolumeFilter3d {
       if (isRoiVolume) {
         volTexFormat = THREE.RGBAFormat;
       }
-      this.updatableTexture = new THREE.DataTexture3D(this.bufferTextureCPU, this.xDim, this.yDim, this.zDim);
+      this.updatableTexture = new THREE.Data3DTexture(this.bufferTextureCPU, this.xDim, this.yDim, this.zDim);
       this.updatableTexture.format = volTexFormat;
       this.updatableTexture.type = THREE.UnsignedByteType;
       this.updatableTexture.wrapR = THREE.ClampToEdgeWrapping;

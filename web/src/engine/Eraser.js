@@ -41,7 +41,7 @@ export default class Eraser {
     if (this.updatableTextureMask) {
       this.updatableTextureMask.dispose();
     }
-    this.updatableTextureMask = new THREE.DataTexture3D(this.bufferMask, this.xDim, this.yDim, this.zDim);
+    this.updatableTextureMask = new THREE.Data3DTexture(this.bufferMask, this.xDim, this.yDim, this.zDim);
     this.updatableTextureMask.format = THREE.RedFormat;
     this.updatableTextureMask.type = THREE.UnsignedByteType;
     this.updatableTextureMask.wrapS = THREE.ClampToEdgeWrapping;

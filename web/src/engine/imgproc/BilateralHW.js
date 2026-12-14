@@ -235,7 +235,7 @@ export default class BilateralHW {
       depthBuffer: false,
     });
     // Source texture, used in rendering: assigned as a texture in shader
-    this.origVolumeTex = new THREE.DataTexture3D(this.bufferR, this.m_xDim, this.m_yDim, this.m_zDim);
+    this.origVolumeTex = new THREE.Data3DTexture(this.bufferR, this.m_xDim, this.m_yDim, this.m_zDim);
     this.origVolumeTex.format = THREE.RedFormat;
     this.origVolumeTex.type = THREE.UnsignedByteType;
     this.origVolumeTex.wrapR = THREE.ClampToEdgeWrapping;

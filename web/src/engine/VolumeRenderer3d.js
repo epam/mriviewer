@@ -124,6 +124,10 @@ export default class VolumeRenderer3d {
     this.isWebGL2 = this.capabilityGate.isWebGL2;
     this.renderErrorReason = this.capabilityGate.error;
     this.canvas3d = glSelector.getCanvas();
+    // Modern Three.js rejects WebGL1; preserve the capability error view.
+    if (!this.isWebGL2) {
+      return;
+    }
     this.renderer = new THREE.WebGLRenderer({
       antialias: false,
       canvas: this.canvas3d,
@@ -744,7 +748,7 @@ export default class VolumeRenderer3d {
     const matClipPlane = new MaterialClipPlane();
     matClipPlane.create(this.bfTexture.texture, (mat) => {
       // eslint-disable-next-line
-      this.planeGeometry = new THREE.PlaneBufferGeometry(2, 2);
+      this.planeGeometry = new THREE.PlaneGeometry(2, 2);
       const plane = new THREE.Mesh(this.planeGeometry, mat);
       this.sceneClipPlane.add(plane);
     });
@@ -1458,6 +1462,7 @@ export default class VolumeRenderer3d {
   }
 
   setEraserMode(isOn) {
+    if (!this.orbitControl) return;
     this.isEraseMode = isOn;
     this.orbitControl.setEraserMode(isOn);
     if (!this.eraserStarted && isOn) {
@@ -1482,6 +1487,7 @@ export default class VolumeRenderer3d {
   }
 
   undoEraser() {
+    if (!this.volumeUpdater) return;
     this.volumeUpdater.eraser.undoLastErasing();
   }
 
@@ -1490,6 +1496,7 @@ export default class VolumeRenderer3d {
   }
 
   onMouseDown(xx, yy) {
+    if (!this.orbitControl) return;
     if (this.Tool23D) {
       this.graphics23d.onMouseDown(xx / this.windowWidth, -yy / this.windowHeight);
       return;
@@ -1525,6 +1532,7 @@ export default class VolumeRenderer3d {
   }
 
   onMouseUp(xx, yy) {
+    if (!this.orbitControl) return;
     if (this.Tool23D) {
       this.graphics23d.onMouseUp(xx / this.windowWidth, -yy / this.windowHeight);
       return;
@@ -1540,6 +1548,7 @@ export default class VolumeRenderer3d {
   }
 
   onMouseWheel({ deltaY }) {
+    if (!this.orbitControl) return;
     const delta = deltaY < 0 ? 1 : -1;
     this.orbitControl.onZoom(delta * 2 ** -5);
     if (this.checkFrameBufferMode !== CHECK_MODE_RESULT_OK) {
@@ -1549,6 +1558,7 @@ export default class VolumeRenderer3d {
   }
 
   resetPosition() {
+    if (this.mesh === null) return;
     this.camera.position.set(0.0, 0.0, 1.5);
     this.orbitControl.m_mesh.quaternion.set(0, 0, 0, 1);
   }

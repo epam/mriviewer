@@ -54,7 +54,7 @@
     "react-redux": "^9.3.1",
     "redux": "5.0.1",
     "seedrandom": "^3.0.5",
-    "three": "0.137.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "^5.30.7",

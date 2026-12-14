@@ -47,6 +47,24 @@ test('should open dialog with demo data', async ({ page }) => {
   await expect(page).toHaveScreenshot();
 });
 
+test('should explain unavailable WebGL2 without crashing the app', async ({ page }) => {
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  await openHomePage(page);
+  await new HomePage(page).open16BitsFileFromDevice(DCM_FILE_PATHS);
+  await page.evaluate(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === 'webgl2') return null;
+      return getContext.call(this, type, ...args);
+    };
+  });
+  await new ViewerPage2d(page).switchTo3DViewer();
+  const message = page.getByTestId('graphics3d-render-error');
+  await expect(message).toHaveText('3D rendering requires WebGL2, which is not available in this browser.');
+  expect(runtimeErrors).toEqual([]);
+});
+
 test.describe('Displaying a 2D model', () => {
   const EXPECTED_NIFTI_FILE_SIZE = 4096352;
   const EXPECTED_NIFTI_FILE_NAME = 'dump.nii';
