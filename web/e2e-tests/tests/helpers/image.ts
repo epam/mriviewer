@@ -3,13 +3,37 @@ import { Locator } from '@playwright/test';
 /** Gray picture, one byte per pixel, row by row. */
 export type Picture = { width: number; height: number; gray: number[] };
 
+/**
+ * Reads the pixels of the canvas, or of its screenshot.
+ * They leave the browser as one block of text: a list with a million numbers takes seconds on a slow machine.
+ */
+const readPicture = async (canvas: Locator, screenshot?: string): Promise<Picture> => {
+  const { width, height, base64 } = await canvas.evaluate(async (element: HTMLCanvasElement, png) => {
+    let context = png ? null : element.getContext('2d');
+    if (png) {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const copy = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+      context = copy.getContext('2d');
+      context!.drawImage(bitmap, 0, 0);
+    }
+    const { width, height } = context!.canvas;
+    const { data } = context!.getImageData(0, 0, width, height);
+    const gray = new Uint8Array(width * height);
+    for (let i = 0; i < gray.length; i++) {
+      gray[i] = Math.round((data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 3);
+    }
+    const url = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(new Blob([gray]));
+    });
+    return { width, height, base64: url.slice(url.indexOf(',') + 1) };
+  }, screenshot);
+  return { width, height, gray: Array.from(Buffer.from(base64, 'base64')) };
+};
+
 /** Reads pixels of the 2D canvas as the app has drawn them. */
-export const canvasPicture = (canvas: Locator): Promise<Picture> =>
-  canvas.evaluate((element: HTMLCanvasElement) => {
-    const { width, height } = element;
-    const { data } = element.getContext('2d')!.getImageData(0, 0, width, height);
-    return { width, height, gray: Array.from({ length: width * height }, (_, i) => data[i * 4]) };
-  });
+export const canvasPicture = (canvas: Locator) => readPicture(canvas);
 
 /** Gray level in the middle of the 2D canvas. */
 export const grayInCenter = (canvas: Locator) =>
@@ -22,20 +46,8 @@ export const grayInCenter = (canvas: Locator) =>
 const HIDE_COVERS = '[data-testid="right-settings-panel"], [role="tooltip"] { opacity: 0 !important; transition: none !important; }';
 
 /** Reads pixels of the 3D canvas from a screenshot, without panels and tooltips that cover it. */
-export const screenPicture = async (canvas3D: Locator): Promise<Picture> => {
-  const png = (await canvas3D.screenshot({ style: HIDE_COVERS })).toString('base64');
-  return canvas3D.evaluate(async (_, base64) => {
-    const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
-    context.drawImage(bitmap, 0, 0);
-    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    const gray = Array.from({ length: bitmap.width * bitmap.height }, (_, i) =>
-      Math.round((data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 3)
-    );
-    return { width: bitmap.width, height: bitmap.height, gray };
-  }, png);
-};
+export const screenPicture = async (canvas3D: Locator) =>
+  readPicture(canvas3D, (await canvas3D.screenshot({ style: HIDE_COVERS })).toString('base64'));
 
 /** Place and size of everything brighter than `threshold`. `filled` is the bright part of the box, from 0 to 1. */
 export const brightBox = ({ width, gray }: Picture, threshold: number) => {
