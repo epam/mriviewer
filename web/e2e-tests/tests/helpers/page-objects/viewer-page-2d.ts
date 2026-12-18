@@ -1,5 +1,7 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { Locator } from 'playwright';
+import { iconButton } from '../icon-button';
+import { readNifti } from '../scans';
 import { TEST_IDS } from '../testIds';
 import path from 'path';
 import * as fs from 'node:fs';
@@ -17,6 +19,9 @@ export class ViewerPage2d {
   readonly appLogo: Locator;
   readonly leftToolbar: Locator;
   readonly zoomTools: Locator;
+  readonly sliceSlider: Locator;
+  readonly switchTo2DButton: Locator;
+  readonly switchToFast3DButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -31,6 +36,9 @@ export class ViewerPage2d {
     this.appLogo = page.getByTestId(TEST_IDS.APP_LOGO);
     this.leftToolbar = page.getByTestId(TEST_IDS.LEFT_TOOLBAR);
     this.zoomTools = page.getByTestId(TEST_IDS.ZOOM_TOOLS);
+    this.sliceSlider = this.rightSettingsPanel.locator('input[type="range"]').first();
+    this.switchTo2DButton = page.getByTestId('Button2D');
+    this.switchToFast3DButton = page.getByTestId('ButtonLightning');
   }
 
   async openDownloadFileModal() {
@@ -64,5 +72,37 @@ export class ViewerPage2d {
 
   async switchTo3DViewer() {
     return this.switchTo3DButton.click();
+  }
+
+  toolbarButton(icon: string) {
+    return iconButton(this.page, icon);
+  }
+
+  /** Switches to 3D and waits until the scan is drawn. */
+  async showFast3D() {
+    await this.switchToFast3DButton.click();
+    await expect(this.canvas3D).toHaveAttribute('data-render-ready', 'true', { timeout: 20000 });
+  }
+
+  async show2D() {
+    await this.switchTo2DButton.click();
+    await expect(this.canvas).toBeVisible();
+  }
+
+  /** Runs a filter from the toolbar and waits until it is finished. */
+  async applyFilter(icon: string) {
+    const progress = this.page.getByRole('progressbar');
+    await this.toolbarButton(icon).click();
+    await expect(progress).toBeVisible();
+    await expect(progress).toBeHidden({ timeout: 20000 });
+  }
+
+  /** Saves the scan to a NIfTI file and reads this file. */
+  async exportScan() {
+    await this.openDownloadFileModal();
+    const [download] = await Promise.all([this.page.waitForEvent('download'), this.downloadFileButton.click()]);
+    const file = { name: download.suggestedFilename(), ...readNifti(fs.readFileSync(await download.path())) };
+    await this.downloadFileModal.getByText('Cancel').click();
+    return file;
   }
 }
