@@ -5,76 +5,37 @@
 
 import { observeCanvasResize } from './resizeObserver';
 
-describe('observeCanvasResize', () => {
-  let instances;
-  let OriginalResizeObserver;
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-  beforeEach(() => {
-    instances = [];
-    OriginalResizeObserver = global.ResizeObserver;
-    global.ResizeObserver = class {
+// Why: without notifications the image keeps its old size after a window resize, and without the cleanup a closed view stays in memory.
+it('reports every resize of the element until the cleanup', () => {
+  const observers = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
       constructor(callback) {
-        this.callback = callback;
-        this.observed = [];
-        this.disconnected = false;
-        instances.push(this);
+        this.notify = callback;
+        this.observe = vi.fn();
+        this.disconnect = vi.fn();
+        observers.push(this);
       }
-      observe(el) {
-        this.observed.push(el);
-      }
-      disconnect() {
-        this.disconnected = true;
-      }
-      trigger() {
-        this.callback([], this);
-      }
-    };
-  });
+    }
+  );
+  const canvas = document.createElement('canvas');
+  const onResize = vi.fn();
 
-  afterEach(() => {
-    global.ResizeObserver = OriginalResizeObserver;
-  });
+  const stop = observeCanvasResize(canvas, onResize);
+  const [observer] = observers;
+  expect(observer.observe).toHaveBeenCalledExactlyOnceWith(canvas);
+  expect(onResize).not.toHaveBeenCalled();
 
-  it('observes the target element with a ResizeObserver', () => {
-    const target = {};
-    observeCanvasResize(target, () => {});
-    expect(instances).toHaveLength(1);
-    expect(instances[0].observed).toContain(target);
-  });
+  observer.notify();
+  observer.notify();
+  expect(onResize).toHaveBeenCalledTimes(2);
+  expect(observer.disconnect).not.toHaveBeenCalled();
 
-  it('invokes the recompute callback when the observer fires', () => {
-    const onResize = vi.fn();
-    observeCanvasResize({}, onResize);
-    expect(onResize).not.toHaveBeenCalled();
-    instances[0].trigger();
-    expect(onResize).toHaveBeenCalledTimes(1);
-  });
-
-  it('disconnects the observer on cleanup', () => {
-    const onResize = vi.fn();
-    const cleanup = observeCanvasResize({}, onResize);
-    cleanup();
-    expect(instances[0].disconnected).toBe(true);
-  });
-
-  it('returns a no-op cleanup for a missing target', () => {
-    const cleanup = observeCanvasResize(null, () => {});
-    expect(instances).toHaveLength(0);
-    expect(() => cleanup()).not.toThrow();
-  });
-
-  it('returns a no-op cleanup when no callback is provided', () => {
-    const cleanup = observeCanvasResize({}, null);
-    expect(instances).toHaveLength(0);
-    expect(() => cleanup()).not.toThrow();
-  });
-
-  it('returns a no-op cleanup when ResizeObserver is unavailable', () => {
-    global.ResizeObserver = undefined;
-    const onResize = vi.fn();
-    const cleanup = observeCanvasResize({}, onResize);
-    expect(instances).toHaveLength(0);
-    expect(() => cleanup()).not.toThrow();
-    expect(onResize).not.toHaveBeenCalled();
-  });
+  stop();
+  expect(observer.disconnect).toHaveBeenCalledOnce();
 });

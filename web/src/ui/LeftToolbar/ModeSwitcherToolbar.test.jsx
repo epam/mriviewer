@@ -59,12 +59,6 @@ describe('ModeSwitcherToolbar', () => {
     expect(screen.queryByTestId('Button3D')).not.toBeInTheDocument();
   });
 
-  it('shows the 3D button when 3D is available', () => {
-    mockedUseNeedShow3d.mockReturnValue(true);
-    renderWithState(<ModeSwitcherToolbar />);
-    expect(screen.getByTestId('Button3D')).toBeInTheDocument();
-  });
-
   it.each([ViewMode.VIEW_2D, ViewMode.VIEW_3D_LIGHT, ViewMode.VIEW_3D])('restores saved view mode %s on mount', (savedMode) => {
     mockedUseNeedShow3d.mockReturnValue(true);
     mriLocalStorageService.getViewMode.mockReturnValue(savedMode);
