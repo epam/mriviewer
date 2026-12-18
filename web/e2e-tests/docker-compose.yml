@@ -24,6 +24,7 @@ services:
     container_name: mriviewer-e2e-tests
     environment:
       CI: ${CI:-}
+      BASE_URL: http://mriviewer-app:3000
     volumes:
       - ./:/mriviewer-tests
 
