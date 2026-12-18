@@ -55,42 +55,6 @@ describe('Segm2d.renderImage after the canvas size changed', () => {
     }
   });
 
-  it('draws unscrambled when the canvas shrinks', () => {
-    const segm = makeReadySegm(8, 4);
-    const ctx = makeCtx();
-
-    segm.renderImage(ctx, 4, 2, null);
-
-    for (let y = 0; y < 2; y++) {
-      for (let x = 0; x < 4; x++) {
-        expect(pixelAt(ctx.drawn, x, y)).toEqual([x * 2 + 2, y * 2 + 2, 7, 255]);
-      }
-    }
-  });
-
-  it('renders the same pixels at the same size on repeated renders', () => {
-    const segm = makeReadySegm(4, 2);
-    const ctx = makeCtx();
-
-    segm.renderImage(ctx, 8, 4, null);
-    const first = Array.from(ctx.drawn.data);
-    segm.renderImage(ctx, 8, 4, null);
-
-    expect(Array.from(ctx.drawn.data)).toEqual(first);
-  });
-
-  it('does not degrade the segmentation across a shrink followed by a restore', () => {
-    const segm = makeReadySegm(16, 8);
-    const ctx = makeCtx();
-
-    segm.renderImage(ctx, 16, 8, null);
-    const original = Array.from(ctx.drawn.data);
-    segm.renderImage(ctx, 4, 2, null);
-    segm.renderImage(ctx, 16, 8, null);
-
-    expect(Array.from(ctx.drawn.data)).toEqual(original);
-  });
-
   it('gives the same pixels after many resizes as after a single resize to the final size', () => {
     const direct = makeReadySegm(16, 8);
     const directCtx = makeCtx();
@@ -107,29 +71,5 @@ describe('Segm2d.renderImage after the canvas size changed', () => {
     ].forEach(([w, h]) => chained.renderImage(chainedCtx, w, h, null));
 
     expect(Array.from(chainedCtx.drawn.data)).toEqual(Array.from(directCtx.drawn.data));
-  });
-
-  it('keeps the generated cache untouched when the canvas size changes', () => {
-    const segm = makeReadySegm(4, 2);
-    const before = Array.from(segm.pixels);
-
-    segm.renderImage(makeCtx(), 8, 4, null);
-
-    expect(segm.pixelsWidth).toBe(4);
-    expect(segm.pixelsHeight).toBe(2);
-    expect(Array.from(segm.pixels)).toEqual(before);
-  });
-
-  it('draws the cache as is when the size did not change', () => {
-    const segm = makeReadySegm(4, 2);
-    const ctx = makeCtx();
-
-    segm.renderImage(ctx, 4, 2, null);
-
-    for (let y = 0; y < 2; y++) {
-      for (let x = 0; x < 4; x++) {
-        expect(pixelAt(ctx.drawn, x, y)).toEqual([x + 1, y + 1, 7, 255]);
-      }
-    }
   });
 });

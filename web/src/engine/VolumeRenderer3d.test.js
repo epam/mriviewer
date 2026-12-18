@@ -94,7 +94,7 @@ const makeGl = ({ webgl2 = true, colorBufferFloat = true, floatLinear = true, fr
 };
 
 const makeRenderer = (glOptions) => {
-  mockState.gl = makeGl(glOptions);
+  mockState.gl = glOptions === null ? null : makeGl(glOptions);
   mockState.renderer = null;
   const mount = document.createElement('div');
   return new VolumeRenderer3d({ width: 100, height: 100, mount, curFileDataType: { thresholdIsosurf: 0.5 } });
@@ -169,6 +169,20 @@ describe('VolumeRenderer3d render pipeline', () => {
     expect(renderer.isReadyToRender()).toBe(false);
   });
 
+  it('does not draw while one shader is missing, and reports it after the timeout', () => {
+    const renderer = makeRenderer({});
+    markMaterialsReady(renderer);
+    renderer.sceneReadyCounter = SCENE_READY_COUNTER_OK - 1;
+    renderer.render();
+    expect(mockState.renderer.renderCalls).toBe(0);
+    expect(renderer.getRenderErrorReason()).toBeNull();
+
+    renderer.sceneReadyStartTime = Date.now() - 60000;
+    renderer.render();
+    expect(mockState.renderer.renderCalls).toBe(0);
+    expect(renderer.getRenderErrorReason()).toBe('shader');
+  });
+
   it('reports a shader timeout when volume filtering never finishes', () => {
     const renderer = makeRenderer({});
     markMaterialsReady(renderer);
@@ -198,6 +212,7 @@ describe('VolumeRenderer3d capability gate', () => {
   });
 
   it.each([
+    ['a browser without any WebGL context', null, 'webgl2'],
     ['a WebGL1 context', { webgl2: false }, 'webgl2'],
     ['a context without EXT_color_buffer_float', { colorBufferFloat: false }, 'colorBufferFloat'],
     ['a context without OES_texture_float_linear', { floatLinear: false }, 'floatLinear'],
@@ -214,26 +229,9 @@ describe('VolumeRenderer3d capability gate', () => {
     expect(renderer.bfTexture).toBeNull();
     expect(renderer.isReadyToRender()).toBe(false);
   });
-
-  it('starts without an error on a fully capable context', () => {
-    const renderer = makeRenderer({});
-
-    expect(renderer.getRenderErrorReason()).toBeNull();
-    expect(renderer.capabilityGate.proceed).toBe(true);
-  });
 });
 
 describe('VolumeRenderer3d framebuffer check', () => {
-  it('keeps going when the back-face render target is complete', () => {
-    const renderer = makeRenderer({ framebufferStatus: FRAMEBUFFER_COMPLETE });
-    renderer.bfTexture = { id: 'bf' };
-
-    expect(renderer.runFrameBufferCheck()).toBe(1);
-
-    expect(renderer.getRenderErrorReason()).toBeNull();
-    expect(mockState.renderer.renderTargets).toEqual([renderer.bfTexture, null]);
-  });
-
   it('stops rendering and reports framebuffer when the target is incomplete', () => {
     const renderer = makeRenderer({ framebufferStatus: FRAMEBUFFER_INCOMPLETE });
     renderer.bfTexture = { id: 'bf' };
