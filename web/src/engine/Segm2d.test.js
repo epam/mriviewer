@@ -55,6 +55,20 @@ describe('Segm2d.renderImage after the canvas size changed', () => {
     }
   });
 
+  // Why: at its own size the segmentation is drawn without resampling, and a smaller canvas must not change the original.
+  it('draws the original pixels at the original size, also after the canvas was smaller', () => {
+    const segm = makeReadySegm(16, 8);
+    const original = Array.from(segm.pixels);
+    const ctx = makeCtx();
+
+    segm.renderImage(ctx, 16, 8, null);
+    expect(Array.from(ctx.drawn.data)).toEqual(original);
+
+    segm.renderImage(ctx, 4, 2, null);
+    segm.renderImage(ctx, 16, 8, null);
+    expect(Array.from(ctx.drawn.data)).toEqual(original);
+  });
+
   it('gives the same pixels after many resizes as after a single resize to the final size', () => {
     const direct = makeReadySegm(16, 8);
     const directCtx = makeCtx();

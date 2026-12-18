@@ -4,26 +4,39 @@ import LoaderDicom from './LoaderDicom';
 import LoaderDcmDaikon from './LoaderDcmDaikon';
 
 const FIXTURE = path.resolve(__dirname, '../../../e2e-tests/tests/test-data/dcm/1-01.dcm');
-const DIM = 320;
+// Why: the file is cropped to a non-square image. In a square one a mix-up of width and height is not visible.
+const WIDTH = 320;
+const HEIGHT = 200;
 const DICOM_PREAMBLE = 132;
 const ORIENTATION_TAG = [0x20, 0x00, 0x37, 0x00, 0x44, 0x53];
+const ROWS_TAG = [0x28, 0x00, 0x10, 0x00, 0x55, 0x53];
+const PIXEL_DATA_TAG = [0xe0, 0x7f, 0x10, 0x00, 0x4f, 0x57];
+const BYTES_PER_PIXEL = 2;
 const VALUE_LENGTH_OFFSET = 6;
 const VALUE_OFFSET = 8;
 
-const loadFixture = () => fs.readFileSync(FIXTURE);
-
-const findOrientationTag = (bytes) => {
+const findTag = (bytes, tag) => {
   for (let i = DICOM_PREAMBLE; i < bytes.length - VALUE_OFFSET; i++) {
-    if (ORIENTATION_TAG.every((b, k) => bytes[i + k] === b)) {
+    if (tag.every((b, k) => bytes[i + k] === b)) {
       return i;
     }
   }
-  throw new Error('orientation tag not found in fixture');
+  throw new Error(`tag ${tag} not found in fixture`);
+};
+
+/** Reads the file and keeps only the first HEIGHT rows of the image. */
+const loadFixture = () => {
+  const bytes = fs.readFileSync(FIXTURE);
+  const pixelsLength = WIDTH * HEIGHT * BYTES_PER_PIXEL;
+  const pixelsAt = findTag(bytes, PIXEL_DATA_TAG);
+  bytes.writeUInt16LE(HEIGHT, findTag(bytes, ROWS_TAG) + VALUE_OFFSET);
+  bytes.writeUInt32LE(pixelsLength, pixelsAt + VALUE_OFFSET);
+  return bytes.subarray(0, pixelsAt + VALUE_OFFSET + 4 + pixelsLength);
 };
 
 const withOrientation = (bytes, value) => {
   const padded = value.length % 2 === 0 ? value : `${value} `;
-  const at = findOrientationTag(bytes);
+  const at = findTag(bytes, ORIENTATION_TAG);
   const oldLength = bytes.readUInt16LE(at + VALUE_LENGTH_OFFSET);
   const head = Buffer.from(bytes.subarray(0, at + VALUE_LENGTH_OFFSET));
   const lengthBytes = Buffer.alloc(2);
@@ -34,7 +47,7 @@ const withOrientation = (bytes, value) => {
 };
 
 const withoutOrientation = (bytes) => {
-  const at = findOrientationTag(bytes);
+  const at = findTag(bytes, ORIENTATION_TAG);
   const oldLength = bytes.readUInt16LE(at + VALUE_LENGTH_OFFSET);
   const out = Buffer.concat([bytes.subarray(0, at), bytes.subarray(at + VALUE_OFFSET + oldLength)]);
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
@@ -63,11 +76,11 @@ const readWithDaikon = (arrBuf) => {
 
 const mirror = (image, flipX, flipY) => {
   const out = new Array(image.length);
-  for (let y = 0; y < DIM; y++) {
-    for (let x = 0; x < DIM; x++) {
-      const sx = flipX ? DIM - 1 - x : x;
-      const sy = flipY ? DIM - 1 - y : y;
-      out[y * DIM + x] = image[sy * DIM + sx];
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const sx = flipX ? WIDTH - 1 - x : x;
+      const sy = flipY ? HEIGHT - 1 - y : y;
+      out[y * WIDTH + x] = image[sy * WIDTH + sx];
     }
   }
   return out;
@@ -104,7 +117,7 @@ describe.each([
   const reference = read(withOrientation(loadFixture(), IDENTITY));
 
   it('has a reference image that a mirror would visibly change', () => {
-    expect(reference.length).toBe(DIM * DIM);
+    expect(reference.length).toBe(WIDTH * HEIGHT);
     expect(firstDifference(mirror(reference, true, false), reference)).toBeGreaterThanOrEqual(0);
     expect(firstDifference(mirror(reference, false, true), reference)).toBeGreaterThanOrEqual(0);
   });

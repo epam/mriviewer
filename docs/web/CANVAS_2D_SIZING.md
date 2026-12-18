@@ -50,7 +50,7 @@ observeCanvasResize(target, onResize) → cleanup()
 
 jsdom has no real 2D canvas context, and `Graphics2d.test.js` mocks the whole component.
 Extracting the observer wiring into a pure module (`resizeObserver.js`) makes the
-subscribe/cleanup behavior usable without a browser.
+subscribe/cleanup behavior unit-testable without a browser. See `resizeObserver.test.js`.
 
 ---
 
