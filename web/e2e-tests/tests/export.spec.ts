@@ -12,6 +12,7 @@ const withoutEdgeSlices = (voxels: number[]) => voxels.slice(SLICE_SIZE, SLICE_S
 
 test.beforeEach(({ home }) => home.openScan(['scan.ktx', makeKtx(BYTE_SCAN)]));
 
+// Why: The exported file is the result of the work. Lost or changed voxels are not visible in the app.
 test('[EX-01] should export every voxel from 2D', { tag: '@smoke' }, async ({ viewer }) => {
   const file = await viewer.exportScan();
 
@@ -20,6 +21,7 @@ test('[EX-01] should export every voxel from 2D', { tag: '@smoke' }, async ({ vi
   expect(file.voxels).toEqual(SAVED_VOXELS);
 });
 
+// Why: The file must not depend on the view that was opened before the export.
 test('[EX-01] should export the same scan from 3D and from 2D after 3D, except the first and the last slice', async ({ viewer }) => {
   await viewer.showFast3D();
   const from3D = await viewer.exportScan();
@@ -33,6 +35,7 @@ test('[EX-01] should export the same scan from 3D and from 2D after 3D, except t
   }
 });
 
+// Why: Empty edge slices in the file are lost data, and the user gets no warning.
 // Known bug: after 3D the export takes the voxels prepared for 3D, where the first and the last slice are empty.
 test.fail('[EX-01] should export the first and the last slice after 3D', { tag: '@known-bug' }, async ({ viewer }) => {
   await viewer.showFast3D();
@@ -41,6 +44,7 @@ test.fail('[EX-01] should export the first and the last slice after 3D', { tag: 
   expect((await viewer.exportScan()).voxels).toEqual(SAVED_VOXELS);
 });
 
+// Why: The user applies a filter to use its result. 3D and the file must show the same as 2D.
 test('[EX-02] should use the filter result in 3D and in the exported file', async ({ viewer }) => {
   await viewer.showFast3D();
   const original = await screenPicture(viewer.canvas3D);
@@ -54,6 +58,7 @@ test('[EX-02] should use the filter result in 3D and in the exported file', asyn
   expect(withoutEdgeSlices((await viewer.exportScan()).voxels)).not.toEqual(withoutEdgeSlices(SAVED_VOXELS));
 });
 
+// Why: The order of steps must not matter. Without this the user saves a file without the filter.
 // Known bug: after 3D the export takes the voxels prepared for 3D before the filter.
 test.fail('[EX-02] should export the filter result when 3D was opened before the filter', { tag: '@known-bug' }, async ({ viewer }) => {
   await viewer.showFast3D();

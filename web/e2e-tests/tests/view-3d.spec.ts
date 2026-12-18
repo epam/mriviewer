@@ -8,6 +8,7 @@ const BACKGROUND = 40;
 
 test.beforeEach(({ home }) => home.openScan(['ball.nii', makeNifti(BALL_SCAN)]));
 
+// Why: The two modes are drawn by different code, and a broken one can show an empty view without an error.
 test('[T3-01] should draw the scan in fast 3D and in full 3D', { tag: '@smoke' }, async ({ viewer }) => {
   const isDrawn = async () => brightBox(await screenPicture(viewer.canvas3D), BACKGROUND).filled;
 
@@ -20,6 +21,7 @@ test('[T3-01] should draw the scan in fast 3D and in full 3D', { tag: '@smoke' }
   await expect.poll(isDrawn).toBeGreaterThan(0.1);
 });
 
+// Why: The shape is known, so holes and wrong proportions are visible in numbers.
 test('[T3-05] should show a ball as a filled circle in surface mode', async ({ page, viewer }) => {
   await viewer.showFast3D();
   await page.getByRole('tab').getByText('I', { exact: true }).click();
@@ -32,6 +34,7 @@ test('[T3-05] should show a ball as a filled circle in surface mode', async ({ p
   expect(width / height).toBeLessThan(1.05);
 });
 
+// Why: Rotation must follow the pointer. A view that drifts makes it hard to find the same place again.
 test('[T3-13] should return to the same view after rotating there and back', async ({ page, home, viewer }) => {
   const stick: Scan = { ...BALL_SCAN, voxel: (x, y, z) => (x > 8 && x < 56 && y > 12 && y < 20 && z > 4 && z < 12 ? 200 : 0) };
   await home.openScan(['stick.ktx', makeKtx(stick)]);
@@ -77,6 +80,7 @@ test.describe('Eraser', () => {
     await viewer.showFast3D();
   });
 
+  // Why: The user must be able to take back a mistake, and the scan must stay as it was.
   // Known bug: the buttons "Undo" and "Save" do nothing.
   test.fail(
     '[T3-20] should bring back the erased part after "Undo" and leave the scan unchanged',
@@ -92,6 +96,7 @@ test.describe('Eraser', () => {
     }
   );
 
+  // Why: The eraser is used to remove parts that are not needed. Without saving the work is lost.
   test.fail(
     '[T3-20] should remove the erased part from the exported file and from 3D after "Save"',
     { tag: '@known-bug' },

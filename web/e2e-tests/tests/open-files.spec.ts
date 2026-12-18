@@ -9,6 +9,7 @@ const NIFTI_FILE: ScanFile = ['scan.nii', makeNifti(POSITION_SCAN)];
 
 const countGrayLevels = (gray: number[]) => new Set(gray).size;
 
+// Why: This is the first step of every user. If it fails, nothing else in the app can be used.
 test('[FL-01] should show progress and then the image of one DICOM file', { tag: '@smoke' }, async ({ page, home, viewer }) => {
   await page.evaluate(() => {
     const observer = new MutationObserver(() => {
@@ -29,6 +30,7 @@ test('[FL-01] should show progress and then the image of one DICOM file', { tag:
   await expect.poll(async () => countGrayLevels((await canvasPicture(viewer.canvas)).gray)).toBeGreaterThan(50);
 });
 
+// Why: A missing file in the list means a missing slice in the scan.
 // Known bug: the last file is counted but never parsed.
 test.fail('[FL-02] should list every file of a DICOM series', { tag: '@known-bug' }, async ({ page, home, viewer }) => {
   await home.openScan(...DICOM_FILES);
@@ -38,6 +40,7 @@ test.fail('[FL-02] should list every file of a DICOM series', { tag: '@known-bug
   await expect(page.getByLabel('Choose slice').locator('option')).toHaveCount(DICOM_FILES.length);
 });
 
+// Why: NIfTI is the second main format and does not ask the 16-bit question, so it opens in another way.
 test('[FL-04] should open a NIfTI file', { tag: '@smoke' }, async ({ home, viewer }) => {
   await home.openScan(NIFTI_FILE);
 
@@ -51,6 +54,7 @@ const REJECTED: [string, ScanFile, RegExp][] = [
 ];
 
 for (const [name, file, message] of REJECTED) {
+  // Why: Everybody picks a wrong file sometimes. The user needs a clear reason and a working app after it.
   test(`${name} and then open a valid file`, async ({ page, home, viewer }) => {
     await home.openScan(file);
     await expect(page.getByText('File Read Error')).toBeVisible();
@@ -88,12 +92,14 @@ test.describe('Second scan', () => {
     await expect(viewer.sliceSlider).toHaveAttribute('max', '15');
   });
 
+  // Why: Data of two patients must never be mixed.
   test('[FL-23] should replace the slider range and the exported file', async ({ home, viewer }) => {
     await openSecond(home, viewer);
 
     expectSecondInFile(await viewer.exportScan());
   });
 
+  // Why: The image of the previous patient on the screen can be taken for the new one.
   // Known bug: the image of the first scan stays on the screen until the pointer moves over it.
   test.fail('[FL-23] should show the image of the second scan', { tag: '@known-bug' }, async ({ home, viewer }) => {
     await openSecond(home, viewer);
@@ -101,6 +107,7 @@ test.describe('Second scan', () => {
     await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE));
   });
 
+  // Why: The user would save the scan of one patient under the name of another.
   // Known bug: the export still takes the voxels of the scan that was shown in 3D.
   test.fail(
     '[FL-23] should export the second scan after the first one was shown in 3D',
@@ -118,6 +125,7 @@ test.describe('Second scan', () => {
 test.describe('[FL-25] 16-bit question', () => {
   test.beforeEach(({ home }) => home.openScan(...DICOM_FILES));
 
+  // Why: The window range shows bone or soft tissue. Without the slider the 16-bit mode has no use.
   test('should open the image with the window range slider after "Yes"', async ({ home, viewer }) => {
     await home.imageQualityModalYesButton.click();
 
@@ -125,6 +133,7 @@ test.describe('[FL-25] 16-bit question', () => {
     await expect(viewer.rightSettingsPanel.getByText('Window range')).toBeVisible();
   });
 
+  // Why: This is the other way to open the same files. Opening must not stop in the middle of the dialogs.
   test('should ask for the window center and width after "No" and open the image after "Apply"', async ({ page, home, viewer }) => {
     await home.imageQualityModalNoButton.click();
     await expect(page.getByText('Select window center and width to display DICOM')).toBeVisible();
@@ -138,6 +147,7 @@ test.describe('[FL-25] 16-bit question', () => {
   });
 });
 
+// Why: It checks the way through the real button and dialog, the unit test checks only the content.
 test('[DI-01] should show the size and the tags of a DICOM file', async ({ page, home, viewer }) => {
   await home.openScan(...DICOM_FILES);
   await home.imageQualityModalYesButton.click();

@@ -20,6 +20,7 @@ const walkThroughSlices = async (viewer: ViewerPage2d, count: number, check = as
   }
 };
 
+// Why: A slice that cannot be reached or shows another image can hide a finding.
 test('[T2-21] should reach every slice and show its image under the pointer', { tag: '@smoke' }, async ({ home, viewer }) => {
   test.slow(); // 16 slices, one by one
   await openSlices(home, viewer, 16);
@@ -30,6 +31,7 @@ test('[T2-21] should reach every slice and show its image under the pointer', { 
   });
 });
 
+// Why: The user reads the new slice number but still looks at the old image.
 // Known bug: after a slider step the image still shows the slice before this step, until the pointer moves over the image.
 test.fail('[T2-21] should show the image of the slice right after a slider step', { tag: '@known-bug' }, async ({ home, viewer }) => {
   await openSlices(home, viewer, 16);
@@ -39,6 +41,7 @@ test.fail('[T2-21] should show the image of the slice right after a slider step'
   await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(0));
 });
 
+// Why: Rounding works for some numbers of slices and fails for others, 16 slices do not show the problem.
 // Known bug: the slice number is rounded down, so with some sizes the arrow keys cannot pass certain slices.
 test.fail('[T2-21] should reach every slice of a scan with 40 slices', { tag: '@known-bug' }, async ({ home, viewer }) => {
   await openSlices(home, viewer, 40);
@@ -46,6 +49,7 @@ test.fail('[T2-21] should reach every slice of a scan with 40 slices', { tag: '@
   await walkThroughSlices(viewer, 40);
 });
 
+// Why: After zoom this is the only way to see the other parts of the image.
 test('[T2-17] should move the image together with the pointer', async ({ page, home, viewer }) => {
   const isBlock = (x: number, y: number) => x >= 12 && x < 20 && y >= 14 && y < 18;
   await home.openScan(['scan.ktx', makeKtx({ dims: [32, 32, 8], spacing: [1, 1, 1], voxel: (x, y) => (isBlock(x, y) ? 250 : 20) })]);
@@ -69,6 +73,7 @@ test('[T2-17] should move the image together with the pointer', async ({ page, h
   expect((await block()).top - before.top).toBe(40);
 });
 
+// Why: It checks the way from the menu to the saved result, the unit test checks only the calculation.
 test('[SF-01] should label the lungs in the opened scan', async ({ page, home, viewer }) => {
   await home.openScan(['chest.ktx', makeKtx(CHEST_SCAN)]);
   await viewer.applyFilter('lungs');

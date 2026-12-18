@@ -10,6 +10,7 @@ import { lungsFillJob } from './lungsFillJob';
 const LUNG_LABEL = 127;
 const AIRWAY_LABEL = 255;
 
+// Why: The right answer is known for a generated chest, so the test checks the result and not only that the filter runs.
 it('[SF-01] should label the lungs and the airway of a chest and leave the rest of the body', () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   const tissues = scanVoxels(CHEST_SCAN);
