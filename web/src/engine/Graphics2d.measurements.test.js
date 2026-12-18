@@ -69,6 +69,7 @@ afterEach(() => {
 });
 
 describe('Distance', () => {
+  // Why: A distance in mm is used to judge the size of a finding. A wrong voxel size gives a wrong number without any error.
   it.each(PROJECTIONS)('[T2-01] [T2-03] should report the distance in mm between two points, %s', async (name, projection) => {
     const view = await open(projection, Tools2dType.DISTANCE);
 
@@ -78,6 +79,7 @@ describe('Distance', () => {
     expect(await view.labels('mm')).toEqual([expect.closeTo(expected, 2)]);
   });
 
+  // Why: Users zoom in to measure small objects. The zoom must not change the result.
   it('[T2-02] should report the same distance for the same two points after zoom and pan', async () => {
     const view = await open(AXIAL, Tools2dType.DISTANCE);
     await view.set([
@@ -93,6 +95,7 @@ describe('Distance', () => {
 });
 
 describe('Angle', () => {
+  // Why: Both are edge cases of the formula, and the result is easy to check by eye.
   it.each([
     ['90', [10, 6], [20, 6], [10, 16], 90],
     ['180', [20, 10], [10, 10], [30, 10], 180],
@@ -100,6 +103,7 @@ describe('Angle', () => {
     expect(await measureAngle(AXIAL, [corner, first, second])).toEqual([expect.closeTo(expected, 2)]);
   });
 
+  // Why: Voxels are rarely cubes. An angle calculated in voxels is wrong on most real scans.
   // Known bug: the angle ignores the voxel size.
   it.fails.each(PROJECTIONS)('[T2-03] [T2-04] @known-bug should use the voxel size for an oblique angle, %s', async (name, projection) => {
     const labels = await measureAngle(projection, [
@@ -119,6 +123,7 @@ describe('Rectangle area', () => {
     expect(labels).toEqual([expect.closeTo(12 * projection.columnMm * 9 * projection.rowMm, 1)]);
   };
 
+  // Why: The area is used to judge the size of a finding, and every projection has its own width and height of a voxel.
   it.each([
     ['axial', AXIAL],
     ['coronal', CORONAL],
@@ -126,6 +131,7 @@ describe('Rectangle area', () => {
     await expectRectArea(projection);
   });
 
+  // Why: The same rectangle tool must be right on every projection, not only on two of them.
   // Known bug: the height is taken from the wrong axis.
   it.fails('[T2-06] [T2-03] @known-bug should report width x height in mm^2, sagittal', async () => {
     await expectRectArea(SAGITTAL);
@@ -140,6 +146,7 @@ describe('Polygon area', () => {
     [6, 12],
   ];
 
+  // Why: Real findings are in the middle of the image, so the area must not depend on the place of the shape.
   // Known bug: the area is right only for shapes that touch the edge of the image.
   it.fails.each(PROJECTIONS)('[T2-05] [T2-03] @known-bug should report the area in mm^2, %s', async (name, projection) => {
     const labels = await measurePolygon(projection, CORNERS);
@@ -147,6 +154,7 @@ describe('Polygon area', () => {
     expect(labels).toEqual([expect.closeTo(12 * projection.columnMm * 10 * projection.rowMm, 1)]);
   });
 
+  // Why: It is easy to cross a line when drawing by hand. The result must be the area of a real closed shape.
   it('[T2-05] should close a self-intersecting shape at the crossing and measure only the closed part', async () => {
     const view = await open(AXIAL, Tools2dType.AREA);
     // The last line crosses the first one at [10, 10].
@@ -170,6 +178,7 @@ describe('Voxel under the pointer', () => {
     ['middle', 0.5],
   ];
 
+  // Why: The value tells the user what tissue it is. Swapped axes would show the value of another place.
   it.each(SLICE)(
     '[T2-07] should show the coordinates and the value of the voxel on each projection, %s slice',
     async (name, sliceRatio) => {
@@ -190,6 +199,7 @@ describe('Voxel under the pointer', () => {
     }
   );
 
+  // Why: The last slice is a part of the scan like any other, and an exception stops the tool.
   // Known bug: the slice number is one too big on the last slice and reading the voxel throws.
   it.fails('[T2-07] @known-bug should show the coordinates and the value of the voxel, last slice', async () => {
     const view = await open(AXIAL, Tools2dType.INTENSITY, { sliceRatio: 1 });
@@ -207,6 +217,7 @@ describe('Voxel under the pointer', () => {
 describe('Projections', () => {
   const slice = ([columns, rows], voxel) => Array.from({ length: columns * rows }, (_, i) => voxel(i % columns, Math.floor(i / columns)));
 
+  // Why: A mirrored or stretched image can lead to a wrong side or a wrong size of a finding.
   it.each([
     ['axial', AXIAL, (column, row, ratio) => voxelAt(column, row, ratio * (Z_DIM - 1))],
     ['sagittal', SAGITTAL, (column, row, ratio) => voxelAt(ratio * (X_DIM - 1), column, row)],

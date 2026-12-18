@@ -26,6 +26,7 @@ const makeEraser = () => {
   return { eraser, eraseAt, mask: () => Array.from(eraser.bufferMask) };
 };
 
+// Why: Undo is the only way to fix a mistake of the eraser. It must bring back exactly what was erased.
 // Known bug: undo guesses the erased shape again and counts one drag as many.
 it.fails('[T3-20] @known-bug should bring back one drag with every undo, also where drags overlap', () => {
   const { eraser, eraseAt, mask } = makeEraser();
