@@ -1,10 +1,14 @@
 import { Page } from '@playwright/test';
-import { expect, test } from './helpers/fixtures';
+import { expect as baseExpect, test } from './helpers/fixtures';
 import { brightBox, pictureDifference, screenPicture } from './helpers/image';
 import { BALL_SCAN, makeKtx, makeNifti, Scan, TWO_BLOCKS_SCAN } from './helpers/scans';
 import { ViewerPage2d } from './helpers/page-objects/viewer-page-2d';
 
 const BACKGROUND = 40;
+
+// CI has no graphics card: one picture of the 3D view takes seconds there.
+const expect = baseExpect.configure({ timeout: 20000 });
+test.describe.configure({ timeout: 90000 });
 
 test.beforeEach(({ home }) => home.openScan(['ball.nii', makeNifti(BALL_SCAN)]));
 
