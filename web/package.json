@@ -27,6 +27,7 @@
     "preview": "vite preview",
     "serve": "serve -s -p 3000 dist",
     "test": "vitest src",
+    "test:ci": "vitest run src --allowOnly=false --reporter=default --reporter=junit --outputFile=test-results/unit.xml",
     "test:ui": "npm run test -- --ui",
     "test:watch": "npm run test --watch",
     "debugtest": "cross-env DEBUG=true vitest",

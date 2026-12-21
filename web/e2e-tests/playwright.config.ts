@@ -9,6 +9,13 @@ import { defineConfig, devices } from '@playwright/test';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 /**
+ * BASE_URL: address of a running app (Docker sets it). Without it the app is built and started here.
+ * E2E_BROWSER: path to a Chromium to use instead of the one installed by Playwright.
+ */
+const LOCAL_URL = 'http://localhost:4173';
+const { BASE_URL, E2E_BROWSER } = process.env;
+
+/**
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
@@ -33,7 +40,8 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://127.0.0.1:3000',
+    baseURL: BASE_URL || LOCAL_URL,
+    launchOptions: { executablePath: E2E_BROWSER || undefined },
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'off',
@@ -77,10 +85,12 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://127.0.0.1:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  webServer: BASE_URL
+    ? undefined
+    : {
+        command: 'npm run build && npm run preview -- --port 4173 --strictPort',
+        cwd: '..',
+        url: LOCAL_URL,
+        timeout: 120000,
+      },
 });
