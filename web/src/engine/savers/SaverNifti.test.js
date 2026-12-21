@@ -21,42 +21,17 @@ const makeVolume = (x, y, z) => {
 };
 
 describe('SaverNiftiTests', () => {
-  it('buffer byteLength equals 352 + N*2', () => {
+  it('writes a header that other NIfTI readers accept', () => {
     const { volumeData, volumeSize, numPixels } = makeVolume(2, 3, 4);
     const arrBuf = SaverNifti.writeBuffer(volumeData, volumeSize);
+    const view = new DataView(arrBuf);
+    const bytes = new Uint8Array(arrBuf);
+
     expect(arrBuf.byteLength).toBe(DATA_OFFSET + numPixels * 2);
-  });
-
-  it('vox_offset header field reads back 352', () => {
-    const { volumeData, volumeSize } = makeVolume(2, 3, 4);
-    const arrBuf = SaverNifti.writeBuffer(volumeData, volumeSize);
-    const view = new DataView(arrBuf);
-    expect(view.getFloat32(VOX_OFFSET_FIELD, true)).toBe(352);
-  });
-
-  it('magic bytes at offset 344 are n + 1', () => {
-    const { volumeData, volumeSize } = makeVolume(2, 3, 4);
-    const arrBuf = SaverNifti.writeBuffer(volumeData, volumeSize);
-    const bytes = new Uint8Array(arrBuf);
-    expect(bytes[MAGIC_OFFSET + 0]).toBe(110);
-    expect(bytes[MAGIC_OFFSET + 1]).toBe(43);
-    expect(bytes[MAGIC_OFFSET + 2]).toBe(49);
-  });
-
-  it('sizeof_hdr at offset 0 equals 348', () => {
-    const { volumeData, volumeSize } = makeVolume(2, 3, 4);
-    const arrBuf = SaverNifti.writeBuffer(volumeData, volumeSize);
-    const view = new DataView(arrBuf);
     expect(view.getInt32(0, true)).toBe(HEADER_SIZE);
-  });
-
-  it('pad bytes 348..351 are zero', () => {
-    const { volumeData, volumeSize } = makeVolume(2, 3, 4);
-    const arrBuf = SaverNifti.writeBuffer(volumeData, volumeSize);
-    const bytes = new Uint8Array(arrBuf);
-    for (let i = HEADER_SIZE; i < DATA_OFFSET; i++) {
-      expect(bytes[i]).toBe(0);
-    }
+    expect(view.getFloat32(VOX_OFFSET_FIELD, true)).toBe(DATA_OFFSET);
+    expect(String.fromCharCode(...bytes.slice(MAGIC_OFFSET, MAGIC_OFFSET + 3))).toBe('n+1');
+    expect(Array.from(bytes.slice(HEADER_SIZE, DATA_OFFSET))).toEqual([0, 0, 0, 0]);
   });
 
   it('degenerate input still yields a structurally valid header without throwing', () => {

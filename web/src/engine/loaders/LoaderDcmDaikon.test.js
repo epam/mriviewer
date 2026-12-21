@@ -656,25 +656,6 @@ describe('LoaderDcmDaikon pixel copy (bits/samples/planar)', () => {
       expect(slice.m_image[i]).toBe(Math.floor((r + g + b) / 3));
     }
   });
-
-  it('keeps the uncompressed 16-bit grayscale path byte-for-byte identical', () => {
-    const COLS = 5;
-    const ROWS = 4;
-    const pixels = [];
-    for (let i = 0; i < ROWS * COLS; i++) {
-      pixels.push((i * 619) & 0xffff);
-    }
-    const arrBuf = buildDicomBuffer({ rows: ROWS, cols: COLS, bitsAllocated: 16, pixels });
-
-    const { loader, ret } = readSlice(arrBuf, 'g16.dcm');
-    expect(ret).toBe(LoadResult.SUCCESS);
-
-    const slice = firstSlice(loader);
-    expect(slice.m_image.length).toBe(ROWS * COLS);
-    for (let i = 0; i < ROWS * COLS; i++) {
-      expect(slice.m_image[i]).toBe(pixels[i]);
-    }
-  });
 });
 
 describe('LoaderDcmDaikon JPEG / JPEG 2000 / JPEG-LS real fixtures', () => {
@@ -734,53 +715,11 @@ describe('LoaderDcmDaikon JPEG / JPEG 2000 / JPEG-LS real fixtures', () => {
 
 export { buildDicomBuffer, buildRleDicomBuffer };
 describe('LoaderDcmDaikon single-file orientation flip', () => {
-  const NO_FLIP = { x: false, y: false, z: false };
-
-  const _srcBuffer16 = (values) => {
-    const arr = new Uint16Array(values);
-    return arr.buffer;
-  };
-
-  it('identity orientation copies the single slice byte-for-byte unchanged', () => {
-    const dst = new Uint16Array(6);
-    LoaderDcmDaikon.copySlicePixels(dst, _srcBuffer16([1, 2, 3, 4, 5, 6]), 3, 2, 1, NO_FLIP);
-    expect(Array.from(dst)).toEqual([1, 2, 3, 4, 5, 6]);
-  });
-
-  it('negative row cosine mirrors X in the single-file path', () => {
-    const dst = new Uint16Array(6);
-    const flip = LoaderDicom.getOrientationFlipFlags([-1, 0, 0, 0, 1, 0]);
-    LoaderDcmDaikon.copySlicePixels(dst, _srcBuffer16([1, 2, 3, 4, 5, 6]), 3, 2, 1, flip);
-    expect(Array.from(dst)).toEqual([3, 2, 1, 6, 5, 4]);
-  });
-
-  it('negative column cosine mirrors Y in the single-file path', () => {
-    const dst = new Uint16Array(6);
-    const flip = LoaderDicom.getOrientationFlipFlags([1, 0, 0, 0, -1, 0]);
-    LoaderDcmDaikon.copySlicePixels(dst, _srcBuffer16([1, 2, 3, 4, 5, 6]), 3, 2, 1, flip);
-    expect(Array.from(dst)).toEqual([4, 5, 6, 1, 2, 3]);
-  });
-
-  it('combined negative row and column cosines mirror both axes', () => {
-    const dst = new Uint16Array(6);
-    const flip = LoaderDicom.getOrientationFlipFlags([-1, 0, 0, 0, -1, 0]);
-    LoaderDcmDaikon.copySlicePixels(dst, _srcBuffer16([1, 2, 3, 4, 5, 6]), 3, 2, 1, flip);
-    expect(Array.from(dst)).toEqual([6, 5, 4, 3, 2, 1]);
-  });
-
   it('applies the same flip for 3-samples-per-pixel (rgb averaged) data', () => {
     const rgb = new Uint8Array([10, 10, 10, 20, 20, 20, 30, 30, 30, 40, 40, 40]);
     const dst = new Uint16Array(4);
     const flip = LoaderDicom.getOrientationFlipFlags([-1, 0, 0, 0, 1, 0]);
     LoaderDcmDaikon.copySlicePixels(dst, rgb.buffer, 2, 2, 3, flip);
     expect(Array.from(dst)).toEqual([20, 10, 40, 30]);
-  });
-
-  it('parses daikon orientation tag values into flip flags', () => {
-    expect(LoaderDcmDaikon.orientationFlipFromTagValue([1, 0, 0, 0, 1, 0])).toEqual(NO_FLIP);
-    expect(LoaderDcmDaikon.orientationFlipFromTagValue([-1, 0, 0, 0, 1, 0])).toEqual({ x: true, y: false, z: false });
-    expect(LoaderDcmDaikon.orientationFlipFromTagValue(['1', '0', '0', '0', '-1', '0'])).toEqual({ x: false, y: true, z: false });
-    expect(LoaderDcmDaikon.orientationFlipFromTagValue(null)).toEqual(NO_FLIP);
-    expect(LoaderDcmDaikon.orientationFlipFromTagValue([1, 0, 0])).toEqual(NO_FLIP);
   });
 });

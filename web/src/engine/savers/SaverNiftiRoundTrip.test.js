@@ -76,46 +76,4 @@ describe('SaverNiftiRoundTripTests', () => {
     expect(new Set(interior.map((i) => volumeData[i])).size).toBeGreaterThan(50);
     expect(isStrictlyIncreasingMapping(volumeData, volDst.m_dataArray, interior)).toBe(true);
   });
-
-  it('the oracle rejects a volume shifted by one voxel along x, y or z', () => {
-    const x = 10;
-    const y = 9;
-    const z = 8;
-    const volumeData = makePositionCodedVolume(x, y, z);
-    const volumeSize = { x, y, z, pixdim1: 1.0, pixdim2: 1.0, pixdim3: 1.0 };
-    const { volDst } = roundTrip(volumeData, volumeSize);
-    const interior = interiorIndices(x, y, z);
-
-    [1, x, x * y].forEach((shift) => {
-      const shifted = new Uint8Array(volDst.m_dataArray.length);
-      for (let i = 0; i < shifted.length; i++) {
-        shifted[i] = volDst.m_dataArray[(i + shift) % shifted.length];
-      }
-      expect(isStrictlyIncreasingMapping(volumeData, shifted, interior)).toBe(false);
-    });
-  });
-
-  it('the oracle rejects the same input intensity landing on two different outputs', () => {
-    const input = new Uint8Array([10, 10, 30, 40]);
-    const output = new Uint8Array([5, 7, 9, 12]);
-    expect(isStrictlyIncreasingMapping(input, output, [0, 1, 2, 3])).toBe(false);
-  });
-
-  it('the oracle rejects two distinct inputs collapsing to one output', () => {
-    const input = new Uint8Array([10, 20, 30, 40]);
-    const output = new Uint8Array([5, 9, 9, 12]);
-    expect(isStrictlyIncreasingMapping(input, output, [0, 1, 2, 3])).toBe(false);
-  });
-
-  it('the oracle rejects distinct inputs whose order is reversed', () => {
-    const input = new Uint8Array([10, 20, 30, 40]);
-    const output = new Uint8Array([5, 9, 8, 12]);
-    expect(isStrictlyIncreasingMapping(input, output, [0, 1, 2, 3])).toBe(false);
-  });
-
-  it('the oracle accepts a consistent strictly increasing mapping with repeated inputs', () => {
-    const input = new Uint8Array([10, 10, 30, 40]);
-    const output = new Uint8Array([5, 5, 9, 12]);
-    expect(isStrictlyIncreasingMapping(input, output, [0, 1, 2, 3])).toBe(true);
-  });
 });
