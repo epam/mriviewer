@@ -1,4 +1,4 @@
-import { expect, test } from './helpers/fixtures';
+import { expect, test, expectKnownBug } from './helpers/fixtures';
 import { canvasPicture, grayInCenter } from './helpers/image';
 import { HomePage, ScanFile } from './helpers/page-objects/home-page';
 import { ViewerPage2d } from './helpers/page-objects/viewer-page-2d';
@@ -32,12 +32,14 @@ test('[FL-01] should show progress and then the image of one DICOM file', { tag:
 
 // Why: A missing file in the list means a missing slice in the scan.
 // Known bug: the last file is counted but never parsed.
-test.fail('[FL-02] should list every file of a DICOM series', { tag: '@known-bug' }, async ({ page, home, viewer }) => {
+test('[FL-02] should list every file of a DICOM series', { tag: '@known-bug' }, async ({ page, home, viewer }) => {
   await home.openScan(...DICOM_FILES);
   await home.imageQualityModalYesButton.click();
   await viewer.toolbarButton('report').click();
 
-  await expect(page.getByLabel('Choose slice').locator('option')).toHaveCount(DICOM_FILES.length);
+  const options = page.getByLabel('Choose slice').locator('option');
+  await expect(options.first()).toBeAttached();
+  await expectKnownBug('DICOM loading includes the final file', () => expect(options).toHaveCount(DICOM_FILES.length));
 });
 
 // Why: NIfTI is the second main format and does not ask the 16-bit question, so it opens in another way.
@@ -101,25 +103,25 @@ test.describe('Second scan', () => {
 
   // Why: The image of the previous patient on the screen can be taken for the new one.
   // Known bug: the image of the first scan stays on the screen until the pointer moves over it.
-  test.fail('[FL-23] should show the image of the second scan', { tag: '@known-bug' }, async ({ home, viewer }) => {
+  test('[FL-23] should show the image of the second scan', { tag: '@known-bug' }, async ({ home, viewer }) => {
     await openSecond(home, viewer);
 
-    await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE));
+    await expectKnownBug('Opening a second scan redraws the canvas', () =>
+      expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE))
+    );
   });
 
   // Why: The user would save the scan of one patient under the name of another.
   // Known bug: the export still takes the voxels of the scan that was shown in 3D.
-  test.fail(
-    '[FL-23] should export the second scan after the first one was shown in 3D',
-    { tag: '@known-bug' },
-    async ({ home, viewer }) => {
-      await viewer.showFast3D();
-      await viewer.show2D();
-      await openSecond(home, viewer);
+  test('[FL-23] should export the second scan after the first one was shown in 3D', { tag: '@known-bug' }, async ({ home, viewer }) => {
+    await viewer.showFast3D();
+    await viewer.show2D();
+    await openSecond(home, viewer);
 
-      expectSecondInFile(await viewer.exportScan());
-    }
-  );
+    const file = await viewer.exportScan();
+    expect(file.dims).toEqual(SECOND_SCAN.dims);
+    await expectKnownBug('Export switches from the old 3D cache to the second scan', () => expectSecondInFile(file));
+  });
 });
 
 test.describe('[FL-25] 16-bit question', () => {

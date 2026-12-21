@@ -22,6 +22,7 @@ import SaverNifti from '../../../savers/SaverNifti';
 import { interiorIndices, isStrictlyIncreasingMapping } from '../../../savers/niftiTestHelpers';
 import { MriEvents } from '../../enums';
 import MriViewer from '../../MRIViewer';
+import { expectKnownBug } from '../../../../../e2e-tests/tests/helpers/known-bug';
 
 // Dialogs look for the page root when they are imported.
 document.body.innerHTML = '<div id="root"></div>';
@@ -71,6 +72,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('DICOM series', () => {
@@ -93,25 +95,28 @@ describe('DICOM series', () => {
 
   // Why: A lost slice can hide a finding, and the user gets no error.
   // Known bug: the last file is counted but never parsed.
-  it.fails('[FL-02] @known-bug should make a slice from the last file', async () => {
+  it('[FL-02] @known-bug should make a slice from the last file', async () => {
     await openDicom(mixed);
 
-    expect(Array.from(openedVolume().m_dataArray16.slice(-sliceSize))).toEqual(expected.slice(-sliceSize));
+    const last = Array.from(openedVolume().m_dataArray16.slice(-sliceSize));
+    expect(last).toHaveLength(sliceSize);
+    await expectKnownBug('DICOM loading includes the final file', () => expect(last).toEqual(expected.slice(-sliceSize)));
   });
 
   // Why: All measurements use this size. Swapped values make every distance and area wrong.
   // Known bug: the two values of Pixel Spacing are swapped.
-  it.fails('[FL-02] [DI-01] @known-bug should take the width and the height in mm from the file', async () => {
+  it('[FL-02] [DI-01] @known-bug should take the width and the height in mm from the file', async () => {
     await openDicom(mixed);
 
-    expect(openedVolume().m_boxSize).toMatchObject({ x: BOX_MM.x, y: BOX_MM.y });
+    const size = openedVolume().m_boxSize;
+    await expectKnownBug('DICOM Pixel Spacing is row first, column second', () => expect(size).toMatchObject({ x: BOX_MM.x, y: BOX_MM.y }));
   });
 
   const THICKNESS = 2 * POSITION_SCAN.spacing[2];
   const thickSlices = (options) => makeDicomSeries(POSITION_SCAN, { thickness: THICKNESS, ...options });
   // Why: Slices can overlap or be missing, so their thickness is not the distance. Sagittal, coronal and 3D would be stretched.
   // Known bug: the slice thickness is used as the distance, and lost or added slices change it too.
-  it.fails.each([
+  it.each([
     ['overlapping slices', thickSlices(), POSITION_SCAN.spacing[2]],
     ['a missing slice', thickSlices().filter((_, z) => z !== 5), POSITION_SCAN.spacing[2]],
     ['a sagittal series', thickSlices({ orientation: '0\\1\\0\\0\\0\\-1', position: (mm) => `${mm}\\0\\0` }), POSITION_SCAN.spacing[2]],
@@ -120,7 +125,9 @@ describe('DICOM series', () => {
     await openDicom(files.map((bytes, z) => [`slice-${z}.dcm`, bytes]));
 
     const volume = openedVolume();
-    expect(volume.m_boxSize.z / volume.m_zDim).toBeCloseTo(expectedMm);
+    await expectKnownBug('Slice spacing follows positions and preserves thickness fallback', () => {
+      expect(volume.m_boxSize.z / volume.m_zDim).toBeCloseTo(expectedMm);
+    });
   });
 
   // Why: The user checks here which scan is open and how it was made.
@@ -162,6 +169,7 @@ describe('NIfTI', () => {
 
     expect(file.dims).toEqual(DIMS);
     expect(file.spacing).toEqual(POSITION_SCAN.spacing);
+    expect(file.spacingMm).toEqual(POSITION_SCAN.spacing);
     expect(file.voxels).toEqual(Array.from(voxels, (value) => Math.round((value * 4095) / 255)));
   });
 });
@@ -172,17 +180,19 @@ describe('Sizes that are not multiples of 4', () => {
 
   // Why: Many scans have such sizes. The added empty voxels must not change the measurements.
   // Known bug: empty voxels are added up to a multiple of 4, but the size of the scan in mm stays the same.
-  it.fails('[FL-04] [T2-01] @known-bug should keep the voxel size in mm', async () => {
+  it('[FL-04] [T2-01] @known-bug should keep the voxel size in mm', async () => {
     expect(await openFiles([['scan.nii', makeNifti(ODD_SCAN)]])).toBe('loaded');
 
     const volume = openedVolume();
     const { x, y, z } = volume.m_boxSize;
-    expect([x / volume.m_xDim, y / volume.m_yDim, z / volume.m_zDim]).toEqual(ODD_SCAN.spacing);
+    await expectKnownBug('Padding a volume preserves physical voxel size', () => {
+      expect([x / volume.m_xDim, y / volume.m_yDim, z / volume.m_zDim]).toEqual(ODD_SCAN.spacing);
+    });
   });
 
   // Why: A shifted image looks like a damaged scan and cannot be used.
   // Known bug: only the 8-bit voxels get the empty columns, so every row of the 16-bit image is shifted.
-  it.fails('[FL-02] @known-bug should show a 16-bit DICOM image without a shift', async () => {
+  it('[FL-02] @known-bug should show a 16-bit DICOM image without a shift', async () => {
     await openDicom(makeDicomSeries(ODD_SCAN).map((bytes, z) => [`slice-${z}.dcm`, bytes]));
     const { loaderDicom, is16bit } = store.getState();
     const volume = openedVolume();
@@ -191,22 +201,30 @@ describe('Sizes that are not multiples of 4', () => {
     const shown = view.shownSlice([volume.m_xDim, volume.m_yDim]).filter((_, i) => i % volume.m_xDim < columns);
     // Slices of this scan differ only in brightness, so any of them has the right pattern.
     const pattern = scanVoxels(ODD_SCAN).slice(0, columns * rows);
-    expect(isStrictlyIncreasingMapping(pattern, shown, [...pattern.keys()])).toBe(true);
+    expect(shown.length).toBeGreaterThanOrEqual(pattern.length);
+    await expectKnownBug('16-bit rows are padded consistently with 8-bit rows', () => {
+      expect(isStrictlyIncreasingMapping(pattern, shown, [...pattern.keys()])).toBe(true);
+    });
   });
 });
 
 // Why: Users open scans one after another. The state of the first scan must not break the second one.
 // Known bug: the 2D view looks for 16-bit voxels, which the new scan does not have, and throws.
-it.fails('[FL-23] @known-bug should show a NIfTI scan that is opened after a 16-bit DICOM series', async () => {
+it('[FL-23] @known-bug should show a NIfTI scan that is opened after a 16-bit DICOM series', async () => {
   await openDicom(makeDicomSeries(POSITION_SCAN).map((bytes, z) => [`slice-${z}.dcm`, bytes]));
   await openFiles([['next.nii', makeNifti(POSITION_SCAN)]]);
   const { loaderDicom, is16bit } = store.getState();
   const volume = openedVolume();
-  const view = await renderGraphics2d(volume, { loaderDicom, is16bit });
-
   const sliceSize = DIMS[0] * DIMS[1];
   const middle = (DIMS[2] / 2) * sliceSize;
-  expect(view.shownSlice([DIMS[0], DIMS[1]])).toEqual(Array.from(volume.m_dataArray.slice(middle, middle + sliceSize)));
+  await expectKnownBug(
+    'Opening NIfTI resets the 16-bit DICOM view',
+    async () => {
+      const view = await renderGraphics2d(volume, { loaderDicom, is16bit });
+      expect(view.shownSlice([DIMS[0], DIMS[1]])).toEqual(Array.from(volume.m_dataArray.slice(middle, middle + sliceSize)));
+    },
+    { name: 'TypeError', message: /^Cannot read properties of null \(reading 'length'\)$/ }
+  );
 });
 
 describe('Damaged files', () => {
@@ -237,11 +255,16 @@ describe('Damaged files', () => {
 
   // Why: A damaged file that opens without an error shows empty slices, which look like real data.
   // Known bug: the last file of a series is never parsed, and the size of a KTX file is not checked.
-  it.fails.each([
+  it.each([
     ['cut last file of a DICOM series', damagedSlices(4), /slice-4\.dcm/],
     ['cut KTX file', [['a.ktx', half(makeKtx(BYTE_SCAN))]], /data size/i],
   ])('[FL-15] [FL-17] @known-bug should report an error and then open a valid file, %s', async (name, files, message) => {
-    await expectErrorThenOpen(files, message);
+    const result = await openFiles(files);
+    await expectKnownBug('Truncated files are rejected, including the last DICOM slice', () => expect(result).toMatch(message));
+    // Recovery is working behavior and must not be accepted as a known failure.
+    expect(await openFiles([['next.nii', makeNifti(POSITION_SCAN)]])).toBe('loaded');
+    expect(store.getState()).toMatchObject({ isLoaded: true, spinner: false });
+    expect(dimsOf(openedVolume())).toEqual(DIMS);
   });
 
   // Why: It proves that the cut KTX file above is rejected because it is cut, not because the test file is wrong.

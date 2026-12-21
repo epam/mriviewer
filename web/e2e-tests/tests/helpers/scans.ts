@@ -44,6 +44,16 @@ export const TWO_BLOCKS_SCAN: Scan = {
   voxel: (x, y, z) => (((x >= 8 && x < 24) || (x >= 40 && x < 56)) && y >= 8 && y < 24 && z >= 4 && z < 20 ? 200 : 0),
 };
 
+/** A single flat intensity step: Sobel must produce two bright planes and zero elsewhere. */
+export const SOBEL_SCAN: Scan = {
+  dims: [32, 16, 8],
+  spacing: [1, 1, 1],
+  voxel: (x) => (x >= 16 ? 200 : 0),
+};
+
+// The current normalized 8-bit Sobel range ends at 254. This analytic step needs no app algorithm to compute its edges.
+export const SOBEL_RESULT: Scan = { ...SOBEL_SCAN, voxel: (x) => (x === 15 || x === 16 ? 254 : 0) };
+
 /** Calls `visit` for every voxel in file order: x changes first, z last. */
 const eachVoxel = ({ dims: [xDim, yDim, zDim], voxel }: Scan, visit: (value: number, index: number) => void) => {
   let index = 0;
@@ -89,12 +99,43 @@ export const makeNifti = (scan: Scan): Uint8Array => {
 
 /** Reads a 16-bit NIfTI-1 file. */
 export const readNifti = (bytes: Uint8Array) => {
+  const invalid = (condition: boolean, reason: string) => {
+    if (condition) throw new Error(`Invalid NIfTI export: ${reason}`);
+  };
+  invalid(bytes.byteLength < NIFTI_DATA_OFFSET, 'header is truncated');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  invalid(view.getInt32(0, true) !== NIFTI_HEADER_SIZE, 'expected a little-endian NIfTI-1 header');
+  invalid(
+    [0x6e, 0x2b, 0x31, 0].some((value, i) => bytes[344 + i] !== value),
+    'expected n+1 magic'
+  );
+  invalid(view.getInt16(40, true) !== 3, 'expected three dimensions');
+  invalid(view.getInt16(70, true) !== NIFTI_INT16 || view.getInt16(72, true) !== 16, 'expected signed 16-bit voxels');
   const dims = [0, 1, 2].map((i) => view.getInt16(42 + i * 2, true));
+  invalid(
+    dims.some((value) => value <= 0),
+    'dimensions must be positive'
+  );
   const spacing = [0, 1, 2].map((i) => view.getFloat32(80 + i * 4, true));
+  invalid(
+    spacing.some((value) => !Number.isFinite(value) || value <= 0),
+    'voxel spacing must be positive and finite'
+  );
+  const spatialUnit = bytes[123] & 7;
+  const unitToMm: Record<number, number> = { 1: 1000, 2: 1, 3: 0.001 };
+  invalid(!(spatialUnit in unitToMm), 'spatial units must be metres, millimetres or micrometres');
+  const spacingMm = spacing.map((value) => value * unitToMm[spatialUnit]);
   const dataOffset = view.getFloat32(108, true);
-  const voxels = Array.from({ length: dims[0] * dims[1] * dims[2] }, (_, i) => view.getInt16(dataOffset + i * 2, true));
-  return { dims, spacing, voxels };
+  invalid(!Number.isInteger(dataOffset) || dataOffset < NIFTI_DATA_OFFSET || dataOffset % 2 !== 0, 'invalid voxel data offset');
+  const count = dims[0] * dims[1] * dims[2];
+  invalid(!Number.isSafeInteger(count) || dataOffset + count * 2 > bytes.byteLength, 'voxel data is truncated');
+  const rawSlope = view.getFloat32(112, true);
+  const rawIntercept = view.getFloat32(116, true);
+  invalid(!Number.isFinite(rawSlope) || !Number.isFinite(rawIntercept), 'invalid intensity scaling');
+  const slope = rawSlope === 0 ? 1 : rawSlope;
+  const intercept = rawSlope === 0 ? 0 : rawIntercept;
+  const voxels = Array.from({ length: count }, (_, i) => view.getInt16(dataOffset + i * 2, true) * slope + intercept);
+  return { dims, spacing, spacingMm, voxels };
 };
 
 const KTX_SIGNATURE = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x31, 0x31, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];

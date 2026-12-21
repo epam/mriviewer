@@ -4,6 +4,7 @@
  */
 
 import Eraser from './Eraser';
+import { expectKnownBug } from '../../e2e-tests/tests/helpers/known-bug';
 
 const [X_DIM, Y_DIM, Z_DIM] = [24, 12, 8];
 const WINDOW_WIDTH = 3;
@@ -26,9 +27,25 @@ const makeEraser = () => {
   return { eraser, eraseAt, mask: () => Array.from(eraser.bufferMask) };
 };
 
+// Why: Erasing must keep working even while Undo has a known bug.
+it('[T3-20] erases consecutive strokes and preserves voxels outside them', () => {
+  const { eraseAt, mask } = makeEraser();
+  const untouched = mask();
+  eraseAt([6, 6, 4], true);
+  const first = mask();
+  expect(first).not.toEqual(untouched);
+  eraseAt([8, 6, 4], true);
+  eraseAt([16, 6, 4], false);
+  const second = mask();
+  expect(second).not.toEqual(first);
+  expect(second.some((value) => value === 0)).toBe(true);
+  expect(second[0]).toBe(255);
+  expect(second[second.length - 1]).toBe(255);
+});
+
 // Why: Undo is the only way to fix a mistake of the eraser. It must bring back exactly what was erased.
 // Known bug: undo guesses the erased shape again and counts one drag as many.
-it.fails('[T3-20] @known-bug should bring back one drag with every undo, also where drags overlap', () => {
+it('[T3-20] @known-bug should bring back one drag with every undo, also where drags overlap', async () => {
   const { eraser, eraseAt, mask } = makeEraser();
   const untouched = mask();
   eraseAt([6, 6, 4], true);
@@ -39,9 +56,11 @@ it.fails('[T3-20] @known-bug should bring back one drag with every undo, also wh
   expect(mask()).not.toEqual(afterFirstDrag);
 
   eraser.undoLastErasing();
-  expect(mask()).toEqual(afterFirstDrag);
-  eraser.undoLastErasing();
-  expect(mask()).toEqual(untouched);
-  eraser.undoLastErasing();
-  expect(mask()).toEqual(untouched);
+  await expectKnownBug('Undo restores exactly one complete stroke', () => {
+    expect(mask()).toEqual(afterFirstDrag);
+    eraser.undoLastErasing();
+    expect(mask()).toEqual(untouched);
+    eraser.undoLastErasing();
+    expect(mask()).toEqual(untouched);
+  });
 });

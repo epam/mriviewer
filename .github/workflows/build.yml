@@ -1,14 +1,15 @@
 # This workflow runs build, lint and test steps.
-# Runs on new pull request to "develop" or "master" branches.
+# Runs on every pull request, including changes to tests and workflow configuration.
 
 name: Build
 
 on:
   pull_request:
-    # The branches below must be a subset of the branches above
-    branches: [master, develop]
-    paths:
-      - 'web/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -41,4 +42,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:ci
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: unit-test-results
+          path: web/test-results/unit.xml
+          retention-days: 30

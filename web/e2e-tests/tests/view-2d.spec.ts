@@ -1,4 +1,4 @@
-import { expect, test } from './helpers/fixtures';
+import { expect, test, expectKnownBug } from './helpers/fixtures';
 import { brightBox, canvasPicture, grayInCenter } from './helpers/image';
 import { CHEST_SCAN, CHEST_TISSUE, grayOfSlice, makeGraySlices, makeKtx, scanVoxels } from './helpers/scans';
 import { HomePage } from './helpers/page-objects/home-page';
@@ -33,20 +33,23 @@ test('[T2-21] should reach every slice and show its image under the pointer', { 
 
 // Why: The user reads the new slice number but still looks at the old image.
 // Known bug: after a slider step the image still shows the slice before this step, until the pointer moves over the image.
-test.fail('[T2-21] should show the image of the slice right after a slider step', { tag: '@known-bug' }, async ({ home, viewer }) => {
+test('[T2-21] should show the image of the slice right after a slider step', { tag: '@known-bug' }, async ({ home, viewer }) => {
   await openSlices(home, viewer, 16);
   await viewer.sliceSlider.focus();
   await viewer.sliceSlider.press('Home');
 
-  await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(0));
+  await expect(viewer.sliceSlider).toHaveValue('0');
+  await expectKnownBug('Slider changes redraw the selected slice', () =>
+    expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(0))
+  );
 });
 
 // Why: Rounding works for some numbers of slices and fails for others, 16 slices do not show the problem.
 // Known bug: the slice number is rounded down, so with some sizes the arrow keys cannot pass certain slices.
-test.fail('[T2-21] should reach every slice of a scan with 40 slices', { tag: '@known-bug' }, async ({ home, viewer }) => {
+test('[T2-21] should reach every slice of a scan with 40 slices', { tag: '@known-bug' }, async ({ home, viewer }) => {
   await openSlices(home, viewer, 40);
 
-  await walkThroughSlices(viewer, 40);
+  await expectKnownBug('Slider rounding allows every slice to be reached', () => walkThroughSlices(viewer, 40));
 });
 
 // Why: After zoom this is the only way to see the other parts of the image.

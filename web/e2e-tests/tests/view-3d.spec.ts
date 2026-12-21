@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { expect as baseExpect, test } from './helpers/fixtures';
+import { expect as baseExpect, test, expectKnownBug } from './helpers/fixtures';
 import { brightBox, pictureDifference, screenPicture } from './helpers/image';
 import { BALL_SCAN, makeKtx, makeNifti, Scan, TWO_BLOCKS_SCAN } from './helpers/scans';
 import { ViewerPage2d } from './helpers/page-objects/viewer-page-2d';
@@ -84,9 +84,19 @@ test.describe('Eraser', () => {
     await viewer.showFast3D();
   });
 
+  // Why: Erasing is working behavior even while Undo and Save need application fixes.
+  test('[T3-20] should erase one block without changing the other block or source voxels', async ({ page, viewer }) => {
+    const original = (await viewer.exportScan()).voxels;
+    const before = await eraseOneBlock(page, viewer);
+    const after = await brightPart(viewer);
+    expect(after.height).toBe(before.height);
+    expect(after.left).toBeGreaterThan(before.left);
+    expect((await viewer.exportScan()).voxels).toEqual(original);
+  });
+
   // Why: The user must be able to take back a mistake, and the scan must stay as it was.
   // Known bug: the buttons "Undo" and "Save" do nothing.
-  test.fail(
+  test(
     '[T3-20] should bring back the erased part after "Undo" and leave the scan unchanged',
     { tag: '@known-bug' },
     async ({ page, viewer }) => {
@@ -95,13 +105,13 @@ test.describe('Eraser', () => {
 
       await page.getByText('Undo', { exact: true }).click();
 
-      await expect.poll(() => brightPart(viewer)).toEqual(before);
+      await expectKnownBug('Undo restores the erased 3D region', () => expect.poll(() => brightPart(viewer)).toEqual(before));
       expect((await viewer.exportScan()).voxels).toEqual(original);
     }
   );
 
   // Why: The eraser is used to remove parts that are not needed. Without saving the work is lost.
-  test.fail(
+  test(
     '[T3-20] should remove the erased part from the exported file and from 3D after "Save"',
     { tag: '@known-bug' },
     async ({ page, viewer }) => {
@@ -115,13 +125,15 @@ test.describe('Eraser', () => {
       const bright = (file: number[], isErasedSide: boolean) =>
         file.filter((value, i) => value > 0 && i % xDim < xDim / 2 === isErasedSide).length;
       const sides = [true, false].map((side) => bright(voxels, side) / bright(original, side)).sort();
-      expect(sides[0]).toBeLessThan(0.5);
+      await expectKnownBug('Save commits the erased mask to exported voxels', () => expect(sides[0]).toBeLessThan(0.5));
       expect(sides[1]).toBe(1);
 
       await viewer.show2D();
       await viewer.showFast3D();
       await page.getByRole('tab').getByText('I', { exact: true }).click();
-      await expect.poll(async () => (await brightPart(viewer)).width / before.width).toBeLessThan(0.6);
+      await expectKnownBug('Saved erasing survives rebuilding the 3D view', () =>
+        expect.poll(async () => (await brightPart(viewer)).width / before.width).toBeLessThan(0.6)
+      );
     }
   );
 });
