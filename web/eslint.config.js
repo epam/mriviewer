@@ -17,7 +17,7 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true } },
       globals: { ...globals.browser, ...globals.node, ...globals.vitest, shallow: 'readonly' },
     },
-    // Keep Prettier 2's formatting while adapting its plugin to ESLint 10's rule API.
+    // Adapt plugin rules to ESLint 10's rule API.
     plugins: { '@eslint-react': react, prettier: fixupPluginRules(prettier), '@typescript-eslint': tsPlugin },
     settings: { 'react-x': { version: '18.3.1' } },
     // Preserve existing suppressions in legacy rendering and loader code.

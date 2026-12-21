@@ -139,12 +139,12 @@ export default class FloodFillTool {
       const zOff = z * xyDim;
 
       // get leftmost
-      for (x = vTaken.x; x >= 0 && pixels[x + yOff + zOff] === 0; ) {
+      for (x = vTaken.x; x >= 0 && pixels[x + yOff + zOff] === 0;) {
         x--;
       }
       const xL = x + 1;
       // get rightmost
-      for (x = vTaken.x; x < xDim && pixels[x + yOff + zOff] === 0; ) {
+      for (x = vTaken.x; x < xDim && pixels[x + yOff + zOff] === 0;) {
         x++;
       }
       const xR = x - 1;
