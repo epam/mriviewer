@@ -79,7 +79,7 @@
     "husky": "^7.0.0",
     "jsdom": "^26.0.0",
     "lint-staged": "^17.7.0",
-    "prettier": "^2.4.1",
+    "prettier": "^3.10.3",
     "serve": "^14.2.8",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
