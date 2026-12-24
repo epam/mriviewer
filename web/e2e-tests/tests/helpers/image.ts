@@ -43,7 +43,7 @@ export const grayInCenter = (canvas: Locator) =>
   });
 
 // Without `transition: none` the panel fades and is still half visible in the screenshot.
-const HIDE_COVERS = '[data-testid="right-settings-panel"], [role="tooltip"] { opacity: 0 !important; transition: none !important; }';
+export const HIDE_COVERS = '[data-testid="right-settings-panel"], [role="tooltip"] { opacity: 0 !important; transition: none !important; }';
 
 /** Reads pixels of the 3D canvas from a screenshot, without panels and tooltips that cover it. */
 export const screenPicture = async (canvas3D: Locator) =>

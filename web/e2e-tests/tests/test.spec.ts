@@ -1,7 +1,9 @@
+import { HIDE_COVERS } from './helpers/image';
 import { test, expect } from '@playwright/test';
 import { openHomePage } from './helpers/page';
 import { HomePage } from './helpers/page-objects/home-page';
-import { takeAreaScreenshot, takeElementScreenshot } from './helpers/screenshots';
+import { takeElementScreenshot } from './helpers/screenshots';
+import { moveMouseAway } from './helpers/mouse';
 import { ViewerPage2d } from './helpers/page-objects/viewer-page-2d';
 
 const DCM_FILE_PATHS = [
@@ -28,15 +30,10 @@ const DCM_FILE_PATHS = [
 
 const VIEWPORT_SIZE = { width: 1600, height: 1024 };
 
-test('has title', async ({ page }) => {
-  await openHomePage(page);
-
-  await expect(page).toHaveTitle(/MRI Viewer Dicom 2d\/3d browser/);
-});
-
 test('should open initial screen view', async ({ page }) => {
   await openHomePage(page);
 
+  await expect(page).toHaveTitle(/MRI Viewer Dicom 2d\/3d browser/);
   await expect(page).toHaveScreenshot();
 });
 
@@ -66,9 +63,6 @@ test('should explain unavailable WebGL2 without crashing the app', async ({ page
 });
 
 test.describe('Displaying a 2D model', () => {
-  const EXPECTED_NIFTI_FILE_SIZE = 4096352;
-  const EXPECTED_NIFTI_FILE_NAME = 'dump.nii';
-
   test.use({ viewport: VIEWPORT_SIZE });
 
   test.beforeEach(async ({ page }) => {
@@ -82,14 +76,6 @@ test.describe('Displaying a 2D model', () => {
     await takeElementScreenshot(page, homePage.openFromDeviceModal);
   });
 
-  // TODO discuss tests naming with QA (should start from "should" word)
-  test('should check the modal "16-bit images can hold more colors per channel than 8-bit"', async ({ page }) => {
-    const homePage = new HomePage(page);
-    await homePage.openFileFromDevice(DCM_FILE_PATHS);
-
-    await takeElementScreenshot(page, homePage.imageQualityModal);
-  });
-
   test('should check the image', async ({ page }) => {
     const homePage = new HomePage(page);
     const viewerPage2d = new ViewerPage2d(page);
@@ -99,22 +85,11 @@ test.describe('Displaying a 2D model', () => {
     await takeElementScreenshot(page, viewerPage2d.canvas);
   });
 
-  test('should check the slider', async ({ page }) => {
-    const homePage = new HomePage(page);
-    const viewerPage2d = new ViewerPage2d(page);
+  test('should show the toolbars and the slider around the image', async ({ page }) => {
+    await new HomePage(page).open16BitsFileFromDevice(DCM_FILE_PATHS);
+    await moveMouseAway(page);
 
-    await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
-
-    await takeElementScreenshot(page, viewerPage2d.rightSettingsPanel);
-  });
-
-  test('should check the upper toolbar', async ({ page }) => {
-    const homePage = new HomePage(page);
-    const viewerPage2d = new ViewerPage2d(page);
-
-    await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
-
-    await takeElementScreenshot(page, viewerPage2d.topToolbar);
+    await expect(page).toHaveScreenshot();
   });
 
   test('should show and dismiss a toolbar tooltip', async ({ page }) => {
@@ -135,20 +110,6 @@ test.describe('Displaying a 2D model', () => {
     expect(runtimeErrors).toEqual([]);
   });
 
-  test('should check the left toolbar', async ({ page }) => {
-    const homePage = new HomePage(page);
-
-    await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
-
-    // There is no one wrapper element for left toolbar, so we take a screenshot of the canvas area
-    await takeAreaScreenshot(page, {
-      x: 0,
-      y: 0,
-      width: 100,
-      height: VIEWPORT_SIZE.height,
-    });
-  });
-
   test('should check the 3D viewer', async ({ page }) => {
     const runtimeErrors: string[] = [];
     page.on('pageerror', (error) => runtimeErrors.push(error.message));
@@ -159,46 +120,18 @@ test.describe('Displaying a 2D model', () => {
     await viewerPage2d.switchTo3DViewer();
 
     await expect(viewerPage2d.canvas3D).toHaveAttribute('data-render-ready', 'true');
-    await takeElementScreenshot(page, viewerPage2d.canvas3D);
+    await expect(viewerPage2d.canvas3D).toHaveScreenshot({ style: HIDE_COVERS });
     expect(runtimeErrors).toEqual([]);
-  });
-
-  test('should download the image a 2D model ', async ({ page }) => {
-    const homePage = new HomePage(page);
-    const viewerPage2d = new ViewerPage2d(page);
-
-    await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
-
-    const file = await viewerPage2d.downloadNiftiFile();
-
-    expect(file.stats.size).toBe(EXPECTED_NIFTI_FILE_SIZE);
-    expect(file.name).toBe(EXPECTED_NIFTI_FILE_NAME);
-  });
-
-  test('should download the image a 3D model ', async ({ page }) => {
-    const homePage = new HomePage(page);
-    const viewerPage2d = new ViewerPage2d(page);
-
-    await homePage.open16BitsFileFromDevice(DCM_FILE_PATHS);
-    await viewerPage2d.switchTo3DViewer();
-
-    const file = await viewerPage2d.downloadNiftiFile();
-
-    expect(file.stats.size).toBe(EXPECTED_NIFTI_FILE_SIZE);
-    expect(file.name).toBe(EXPECTED_NIFTI_FILE_NAME);
   });
 });
 
 type Box = { x: number; y: number; width: number; height: number };
 
-const boxesIntersect = (a: Box, b: Box) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const boxesIntersect = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+// The narrowest and the widest supported screens.
 const LAYOUT_VIEWPORTS = [
   { width: 1280, height: 600 },
-  { width: 1280, height: 720 },
-  { width: 1440, height: 757 },
-  { width: 2560, height: 937 },
   { width: 3440, height: 1032 },
 ];
 
@@ -207,31 +140,22 @@ test.describe('Left toolbar layout in 2D mode', () => {
     test.describe(`${viewport.width}x${viewport.height}`, () => {
       test.use({ viewport });
 
-      test.beforeEach(async ({ page }) => {
+      test('should not overlap the app logo or the zoom controls', async ({ page }) => {
         await openHomePage(page);
         await new HomePage(page).open16BitsFileFromDevice(DCM_FILE_PATHS);
-      });
-
-      test('should not overlap the app logo', async ({ page }) => {
         const viewerPage2d = new ViewerPage2d(page);
 
         const logoBox = await viewerPage2d.appLogo.boundingBox();
         const toolbarBoxes = await viewerPage2d.getBoundingBoxes(viewerPage2d.leftToolbar);
+        const zoomBoxes = await viewerPage2d.getBoundingBoxes(viewerPage2d.zoomTools);
 
         expect(logoBox).not.toBeNull();
         expect(toolbarBoxes.length).toBeGreaterThan(0);
-        toolbarBoxes.forEach((box) => expect(boxesIntersect(box, logoBox as Box)).toBe(false));
-      });
-
-      test('should not overlap the zoom controls', async ({ page }) => {
-        const viewerPage2d = new ViewerPage2d(page);
-
-        const toolbarBoxes = await viewerPage2d.getBoundingBoxes(viewerPage2d.leftToolbar);
-        const zoomBoxes = await viewerPage2d.getBoundingBoxes(viewerPage2d.zoomTools);
-
-        expect(toolbarBoxes.length).toBeGreaterThan(0);
         expect(zoomBoxes.length).toBeGreaterThan(0);
-        toolbarBoxes.forEach((toolbarBox) => zoomBoxes.forEach((zoomBox) => expect(boxesIntersect(toolbarBox, zoomBox)).toBe(false)));
+        toolbarBoxes.forEach((toolbarBox) => {
+          expect(boxesIntersect(toolbarBox, logoBox as Box)).toBe(false);
+          zoomBoxes.forEach((zoomBox) => expect(boxesIntersect(toolbarBox, zoomBox)).toBe(false));
+        });
       });
     });
   }

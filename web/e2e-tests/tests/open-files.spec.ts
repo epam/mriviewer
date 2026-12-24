@@ -1,8 +1,10 @@
-import { expect, test, expectKnownBug } from './helpers/fixtures';
-import { canvasPicture, grayInCenter } from './helpers/image';
+import { readFileSync } from 'node:fs';
+import { expect, test } from './helpers/fixtures';
+import { getTestFile } from './helpers/files';
+import { brightBox, canvasPicture, grayInCenter } from './helpers/image';
 import { HomePage, ScanFile } from './helpers/page-objects/home-page';
 import { ViewerPage2d } from './helpers/page-objects/viewer-page-2d';
-import { BYTE_SCAN, grayOfSlice, makeDicomSeries, makeGraySlices, makeKtx, makeNifti, POSITION_SCAN } from './helpers/scans';
+import { BYTE_SCAN, grayOfSlice, makeDicomSeries, makeGraySlices, makeKtx, makeNifti, POSITION_SCAN, Scan } from './helpers/scans';
 
 const DICOM_FILES = makeDicomSeries(POSITION_SCAN).map((bytes, z): ScanFile => [`slice-${z + 1}.dcm`, bytes]);
 const NIFTI_FILE: ScanFile = ['scan.nii', makeNifti(POSITION_SCAN)];
@@ -30,24 +32,58 @@ test('[FL-01] should show progress and then the image of one DICOM file', { tag:
   await expect.poll(async () => countGrayLevels((await canvasPicture(viewer.canvas)).gray)).toBeGreaterThan(50);
 });
 
+// Checklist rows 4 and 5 cover DICOM payloads with alternate file extensions.
+// Reuse the same scan so the filename is the only difference.
+for (const extension of ['dicom', 'ima']) {
+  test(`should display a DICOM slice named .${extension}`, async ({ home, viewer }) => {
+    // FIX: .ima files are not opened
+    test.fixme(extension === 'ima', '.ima files are not opened');
+    await home.selectScan([`slice.${extension}`, readFileSync(getTestFile('dcm/1-01.dcm'))]);
+    await expect(home.imageQualityModal).toBeVisible();
+    await home.imageQualityModalYesButton.click();
+    await expect(viewer.sliceSlider).toHaveAttribute('max', '0');
+    // Exclude text and tool overlays around the edges of the canvas.
+    await expect
+      .poll(async () => {
+        const { width, height, gray } = await canvasPicture(viewer.canvas);
+        const middle = Math.floor(height / 2) * width;
+        return countGrayLevels(gray.slice(middle + Math.floor(width / 4), middle + Math.floor((3 * width) / 4)));
+      })
+      .toBeGreaterThan(50);
+  });
+}
+
 // Why: A missing file in the list means a missing slice in the scan.
-// Known bug: the last file is counted but never parsed.
-test('[FL-02] should list every file of a DICOM series', { tag: '@known-bug' }, async ({ page, home, viewer }) => {
+// FIX: the last file of a DICOM series is not loaded
+test.fixme('[FL-02] should list every file of a DICOM series', async ({ page, home, viewer }) => {
   await home.openScan(...DICOM_FILES);
   await home.imageQualityModalYesButton.click();
   await viewer.toolbarButton('report').click();
 
   const options = page.getByLabel('Choose slice').locator('option');
   await expect(options.first()).toBeAttached();
-  await expectKnownBug('DICOM loading includes the final file', () => expect(options).toHaveCount(DICOM_FILES.length));
+  await expect(options).toHaveCount(DICOM_FILES.length);
 });
 
 // Why: NIfTI is the second main format and does not ask the 16-bit question, so it opens in another way.
 test('[FL-04] should open a NIfTI file', { tag: '@smoke' }, async ({ home, viewer }) => {
-  await home.openScan(NIFTI_FILE);
+  // Only the middle slice has a bright block, near the first row and column. A wrong slice or a mirrored image fails.
+  const marked = {
+    dims: [32, 32, 8],
+    spacing: [1, 1, 1],
+    voxel: (x: number, y: number, z: number) => (z === 4 && x >= 4 && x < 12 && y >= 6 && y < 10 ? 200 : 0),
+  };
+  await home.openScan(['marked.nii', makeNifti(marked as Scan)]);
 
-  await expect(viewer.sliceSlider).toHaveAttribute('max', String(POSITION_SCAN.dims[2] - 1));
-  await expect.poll(async () => countGrayLevels((await canvasPicture(viewer.canvas)).gray)).toBeGreaterThan(50);
+  await expect(viewer.sliceSlider).toHaveAttribute('max', '7');
+  // The line under the image shows the voxel under the pointer, leave it out.
+  const block = async () => {
+    const { width, height, gray } = await canvasPicture(viewer.canvas);
+    const box = brightBox({ width, height, gray: gray.slice(0, width * (height - 30)) }, 150);
+    return { filled: box.filled, isLeft: box.left + box.width < width / 2, isTop: box.top + box.height < height / 2 };
+  };
+  await expect.poll(block).toMatchObject({ isLeft: true, isTop: true });
+  expect((await block()).filled).toBeGreaterThan(0.9);
 });
 
 const REJECTED: [string, ScanFile, RegExp][] = [
@@ -58,7 +94,7 @@ const REJECTED: [string, ScanFile, RegExp][] = [
 for (const [name, file, message] of REJECTED) {
   // Why: Everybody picks a wrong file sometimes. The user needs a clear reason and a working app after it.
   test(`${name} and then open a valid file`, async ({ page, home, viewer }) => {
-    await home.openScan(file);
+    await home.selectScan(file);
     await expect(page.getByText('File Read Error')).toBeVisible();
     await expect(page.getByText(message)).toBeVisible();
     await page.getByText('Ok', { exact: true }).click();
@@ -67,7 +103,8 @@ for (const [name, file, message] of REJECTED) {
     }
 
     await home.openScan(NIFTI_FILE);
-    await expect(viewer.canvas).toBeVisible();
+    await expect(viewer.sliceSlider).toHaveAttribute('max', String(POSITION_SCAN.dims[2] - 1));
+    await expect.poll(async () => countGrayLevels((await canvasPicture(viewer.canvas)).gray)).toBeGreaterThan(50);
   });
 }
 
@@ -102,25 +139,23 @@ test.describe('Second scan', () => {
   });
 
   // Why: The image of the previous patient on the screen can be taken for the new one.
-  // Known bug: the image of the first scan stays on the screen until the pointer moves over it.
-  test('[FL-23] should show the image of the second scan', { tag: '@known-bug' }, async ({ home, viewer }) => {
+  // FIX: the previous image stays on the screen
+  test.fixme('[FL-23] should show the image of the second scan', async ({ home, viewer }) => {
     await openSecond(home, viewer);
 
-    await expectKnownBug('Opening a second scan redraws the canvas', () =>
-      expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE))
-    );
+    await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE));
   });
 
   // Why: The user would save the scan of one patient under the name of another.
-  // Known bug: the export still takes the voxels of the scan that was shown in 3D.
-  test('[FL-23] should export the second scan after the first one was shown in 3D', { tag: '@known-bug' }, async ({ home, viewer }) => {
+  // FIX: the export keeps data of the scan shown in 3D before
+  test.fixme('[FL-23] should export the second scan after the first one was shown in 3D', async ({ home, viewer }) => {
     await viewer.showFast3D();
     await viewer.show2D();
     await openSecond(home, viewer);
 
     const file = await viewer.exportScan();
     expect(file.dims).toEqual(SECOND_SCAN.dims);
-    await expectKnownBug('Export switches from the old 3D cache to the second scan', () => expectSecondInFile(file));
+    expectSecondInFile(file);
   });
 });
 

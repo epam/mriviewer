@@ -99,3 +99,9 @@ cargo fmt --check
 - Never use `unwrap()` in `parser.rs`, `pixel.rs`, `anonymizer.rs`, or `service.rs`
 - Never add iOS/macOS/visionOS platform-specific `#[cfg]` gates outside `ffi.rs` and `build.rs`
 - Never add network I/O to this crate — it is a pure processing library
+
+---
+
+## No git worktrees
+
+Never create or use git worktrees. Work only in the main checkout and switch branches there.

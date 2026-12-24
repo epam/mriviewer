@@ -63,3 +63,7 @@ xcuserdata/
 .build/
 Pods/
 Carthage/Build/
+
+# local build output and test data
+/target/
+/test-data/

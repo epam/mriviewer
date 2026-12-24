@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { vi } from 'vitest';
 import SaverNifti from './SaverNifti';
 
 const HEADER_SIZE = 348;
@@ -50,6 +51,9 @@ describe('SaverNiftiTests', () => {
   it('dimension-mismatch input warns but does not throw', () => {
     const volumeData = new Uint8Array(5);
     const volumeSize = { x: 2, y: 2, z: 2, pixdim1: 1.0, pixdim2: 1.0, pixdim3: 1.0 };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(() => SaverNifti.writeBuffer(volumeData, volumeSize)).not.toThrow();
+    expect(warn).toHaveBeenCalledWith('Volume size mismatch. Got 5, expected 8');
+    warn.mockRestore();
   });
 });

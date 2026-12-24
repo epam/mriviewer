@@ -3,7 +3,6 @@ import { Locator } from 'playwright';
 import { iconButton } from '../icon-button';
 import { readNifti } from '../scans';
 import { TEST_IDS } from '../testIds';
-import path from 'path';
 import * as fs from 'node:fs';
 
 export class ViewerPage2d {
@@ -43,26 +42,6 @@ export class ViewerPage2d {
 
   async openDownloadFileModal() {
     await this.openDownloadFileModalButton.click();
-  }
-
-  async downloadNiftiFile() {
-    await this.openDownloadFileModal();
-
-    // Trigger download and wait for it
-    const [download] = await Promise.all([this.page.waitForEvent('download'), this.downloadFileButton.click()]);
-
-    // Save the downloaded file to a known location
-    const downloadPath = await download.path();
-    const filename = download.suggestedFilename();
-    const savePath = path.join(__dirname, 'downloads', filename);
-
-    fs.mkdirSync(path.dirname(savePath), { recursive: true });
-    fs.copyFileSync(downloadPath, savePath);
-
-    const content = fs.readFileSync(savePath, 'utf-8');
-    const stats = fs.statSync(savePath);
-
-    return { content, name: filename, stats };
   }
 
   async getBoundingBoxes(container: Locator) {
