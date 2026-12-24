@@ -29,21 +29,6 @@ test('[Checklist 51, 52] switch from volume to slice tools and back without losi
   await expect.poll(async () => pictureDifference(before, await screenPicture(viewer.canvas3D))).toBeLessThan(0.1);
 });
 
-for (const mode of ['V', 'T']) {
-  // FIX: clicking the active V or T button switches to the other mode
-  test.fixme(`[Checklist 51, 52] selecting active ${mode} again keeps its tools`, async ({ page, home, viewer }) => {
-    await home.openScan(['volume.ktx', ball]);
-    await viewer.showFast3D();
-    const button = page.getByTestId(`button${mode}`);
-    const brightness = brightnessControl(viewer);
-    await expect(brightness).toBeVisible();
-    if (mode === 'T') await button.click();
-    await expect(brightness).toBeVisible({ visible: mode === 'V' });
-    await button.click();
-    await expect(brightness).toBeVisible({ visible: mode === 'V' });
-  });
-}
-
 for (const [row, control] of [
   [74, 'isosurface'],
   [84, 'clipping'],
@@ -108,26 +93,4 @@ test('[Checklist 77, 80] wheel zoom changes model scale and reset restores the v
   await viewer.canvas3D.hover();
   await expect.poll(width).toBe(original.width);
   await expect.poll(async () => pictureDifference(before, await screenPicture(viewer.canvas3D))).toBeLessThan(0.1);
-});
-
-// FIX: reset does not restore the orientation
-test.fixme('[Checklist 78, 80] default position restores the orientation of an asymmetric model', async ({ page, home, viewer }) => {
-  // A sphere looks the same after rotation. Remove one half to make orientation visible.
-  const half = makeKtx({ ...BALL_SCAN, voxel: (x, y, z) => (x < 32 ? BALL_SCAN.voxel(x, y, z) : 0) });
-  await home.openScan(['hemisphere.ktx', half]);
-  await viewer.switchTo3DViewer();
-  await expect(viewer.canvas3D).toHaveAttribute('data-render-ready', 'true');
-  await viewer.canvas3D.hover();
-  const before = await screenPicture(viewer.canvas3D);
-  expect(brightBox(before, 40).filled).toBeGreaterThan(0.1);
-  const difference = async () => pictureDifference(before, await screenPicture(viewer.canvas3D));
-  const { x, y, width, height } = (await viewer.canvas3D.boundingBox())!;
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await page.mouse.down();
-  await page.mouse.move(x + width / 2 + 150, y + height / 2, { steps: 10 });
-  await page.mouse.up();
-  await expect.poll(difference).toBeGreaterThan(0.5);
-  await viewer.toolbarButton('position').click();
-  await viewer.canvas3D.hover();
-  await expect.poll(difference).toBeLessThan(0.1);
 });

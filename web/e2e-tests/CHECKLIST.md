@@ -18,4 +18,4 @@
 | 119–121 | Unsupported, truncated and empty files must give an error and allow the next valid scan. | |
 | 122–123, 125–128 | No agreed byte or file-count maxima in the sheet. | At each specified maximum accept valid input, reject one byte or file above it and verify recovery. Test denied save permissions in the native download dialog. |
 
-Disabled tests and open defects: [FIX-LIST.md](FIX-LIST.md). Rows without a test: [CHECKLIST-GAPS.md](CHECKLIST-GAPS.md). The table above names the tests; a listed test may be disabled.
+3D tests that the app failed were removed; 3D will be tested with real DICOM files. Disabled tests and open defects: [FIX-LIST.md](FIX-LIST.md). Rows without a test: [CHECKLIST-GAPS.md](CHECKLIST-GAPS.md). The table above names the tests; a listed test may be disabled.

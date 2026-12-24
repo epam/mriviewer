@@ -266,19 +266,4 @@ test.describe('3D view', () => {
       expect(pictureDifference(await picture(viewer), limit)).toBeLessThan(0.05);
     });
   }
-
-  // FIX: the 3D view has no panning
-  test.fixme('[Checklist 79] dragging with the right button moves the model', async ({ viewer, page }) => {
-    const center = async () => {
-      const box = brightBox(await picture(viewer), 40);
-      return box.left + box.width / 2;
-    };
-    const before = await center();
-    const box = (await viewer.canvas3D.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down({ button: 'right' });
-    await page.mouse.move(box.x + box.width / 2 - 100, box.y + box.height / 2, { steps: 5 });
-    await page.mouse.up({ button: 'right' });
-    await expect.poll(center).toBeLessThan(before - 50);
-  });
 });

@@ -18,8 +18,6 @@ These tests describe the correct behavior and are disabled (`test.fixme`, `it.sk
 | 20 | A mouse release outside the image does not stop dragging | `checklist-2d.spec.ts` | a512754 |
 | 27 | Canceling a new label removes the existing one | `checklist-2d.spec.ts` | a512754 |
 | 29 | Image is not redrawn after "Clear all" | `checklist-2d.spec.ts` | a512754 |
-| 51, 52 | Clicking the active V or T button switches the mode | `checklist-3d.spec.ts`, `ModeFast3dToolbar.test.jsx` | a512754 |
-| 78, 80 | Reset does not restore the orientation | `checklist-3d.spec.ts` | a512754 |
 | 17, 24 | Angles ignore the voxel size | `checklist-tools.spec.ts`, `Graphics2d.measurements.test.js` | none checked |
 | 18, 25 | Polygon area depends on its position | `checklist-tools.spec.ts`, `Graphics2d.measurements.test.js` | none checked |
 | 26 | Wrong rectangle height in sagittal view | `Graphics2d.measurements.test.js` | none checked |
@@ -28,7 +26,14 @@ These tests describe the correct behavior and are disabled (`test.fixme`, `it.sk
 | 36, 37 | No redraw after a slider step; some slices unreachable | `view-2d.spec.ts` | none checked |
 | FL-23 | Previous image stays until the pointer moves | `open-files.spec.ts` | none checked |
 | EX-01, EX-02 | Export after 3D loses edge slices and the filter result | `export.spec.ts` | none checked |
-| 113, T3-20 | Eraser Undo and Save do nothing; undo counts strokes wrong | `view-3d.spec.ts`, `Eraser.test.js` | none checked |
+
+## Features to build
+
+Decided: keep the test.
+
+| Row | Feature | Test file |
+| --- | --- | --- |
+| 33 | A second click on the Sobel filter button restores the original image | `checklist-tools.spec.ts` |
 
 ## Disabled, waiting for a decision
 
@@ -37,5 +42,14 @@ These may be missing features rather than defects.
 | Row | Test | Question |
 | --- | --- | --- |
 | 32 | Brain detection keeps the brain and removes the skull | The phantom is synthetic. Is there a real reference scan and expected mask? |
-| 33 | The Sobel filter can be switched off again | The app has no toggle. Needed? |
-| 79 | Dragging with the right button moves the model | The app has no panning. Needed? |
+
+## Removed 3D tests
+
+Decided 2026-12-24: 3D will be tested in a different way, based on real DICOM files, so the switched-off 3D tests were removed instead of kept disabled. The defects below were seen and are not fixed; cover them in the new 3D testing.
+
+| Row | What was seen |
+| --- | --- |
+| 51, 52 | Clicking the active V or T button switches to the other mode (`a512754` has a candidate fix) |
+| 78, 80 | Reset does not restore the orientation (`a512754` has a candidate fix) |
+| 79 | The 3D view has no panning (wanted feature) |
+| 113, T3-20 | Eraser Undo and Save buttons do nothing; undo counts one drag as many |

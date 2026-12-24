@@ -41,23 +41,3 @@ it('[T3-20] erases consecutive strokes and preserves voxels outside them', () =>
   expect(second[0]).toBe(255);
   expect(second[second.length - 1]).toBe(255);
 });
-
-// Why: Undo is the only way to fix a mistake of the eraser. It must bring back exactly what was erased.
-// FIX: undo guesses the erased shape again and counts one drag as many.
-it.skip('[T3-20] should bring back one drag with every undo, also where drags overlap', async () => {
-  const { eraser, eraseAt, mask } = makeEraser();
-  const untouched = mask();
-  eraseAt([6, 6, 4], true);
-  const afterFirstDrag = mask();
-  eraseAt([8, 6, 4], true);
-  eraseAt([16, 6, 4], false);
-  expect(afterFirstDrag).not.toEqual(untouched);
-  expect(mask()).not.toEqual(afterFirstDrag);
-
-  eraser.undoLastErasing();
-  expect(mask()).toEqual(afterFirstDrag);
-  eraser.undoLastErasing();
-  expect(mask()).toEqual(untouched);
-  eraser.undoLastErasing();
-  expect(mask()).toEqual(untouched);
-});
