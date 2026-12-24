@@ -53,3 +53,7 @@ Decided 2026-12-24: 3D will be tested in a different way, based on real DICOM fi
 | 78, 80 | Reset does not restore the orientation (`a512754` has a candidate fix) |
 | 79 | The 3D view has no panning (wanted feature) |
 | 113, T3-20 | Eraser Undo and Save buttons do nothing; undo counts one drag as many |
+
+## Seen, not investigated
+
+- Opening a NIfTI file clears the border voxels.
