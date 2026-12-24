@@ -1,10 +1,10 @@
 # Web test proposal
 
-Sources: [checklist sheet](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYNaMj9CnnX_1UJRd4MLrhTg8_mJqhO5M/edit?gid=0) (Checklist tab; its `Sanity`, `draft` and `automation` tabs were not reviewed) and the current tests. Row numbers refer to the sheet. Tests were not run for this review. Performance rows 92 and 109–116 are out of scope.
+Sources: the functional checklist and the current tests. Row numbers are checklist rows. Tests were not run for this review. Performance rows 92 and 109–116 are out of scope.
 
 ## Verdict
 
-- **Sheet:** covers the main paths, but is not complete.
+- **Checklist:** covers the main paths, but is not complete.
 - **Automation:** file opening, 2D navigation, NIfTI export and basic 3D are well covered. Measurements have no test through the UI. Pan, brain detection and projections are weak or missing.
 - **Redundancy:** yes, mainly the layout matrix and old screenshot tests.
 
@@ -14,13 +14,13 @@ Sources: [checklist sheet](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYN
 | --- | --- | --- | --- |
 | High | Measure a distance through the UI on a scan with known spacing | 16, 23 | Only unit tests exist. A broken toolbar or pointer path would pass. |
 | High | Switch sagittal, coronal and axial and check the image of an asymmetric scan | 41–43 | A wrong or flipped plane is a clinical error. |
-| High | Opening a local scan sends no network request with its data | not in sheet | Patient data must stay local. |
+| High | Opening a local scan sends no network request with its data | not in checklist | Patient data must stay local. |
 | Medium | Hover a voxel and read its coordinates and value | 21, 48 | UI wiring is untested. |
 | Medium | Pan the 3D model, then reset | 79, 80 | No coverage. |
 | Medium | Zoom stops at minimum and maximum in 3D | 77 | 2D limits are covered, 3D are not. |
 | Medium | Brain detection against a phantom with a known mask | 32, 38 | No coverage. Needs an agreed expected mask. |
 
-Check the loader unit tests before adding cases for compressed DICOM, `MONOCHROME1` and rescale slope/intercept. These are not in the sheet, and their coverage was not verified.
+Check the loader unit tests before adding cases for compressed DICOM, `MONOCHROME1` and rescale slope/intercept. These are not in the checklist, and their coverage was not verified.
 
 ## Reduce
 
@@ -47,7 +47,7 @@ The reductions were applied on 2026-12-24 (82 → 68 tests, all passed). The add
 | 106, 107 | Only Chromium on Linux runs; a browser matrix is a CI decision |
 | 31, 86, 90 (accuracy) | No annotated reference cases |
 
-## Problems in the sheet
+## Problems in the checklist
 
 - Rows 36 and 37 repeat "Slider"; rows 54–69 are empty.
 - Rows 36–39, 49–52 have no expected result.

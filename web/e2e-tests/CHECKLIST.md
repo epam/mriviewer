@@ -1,6 +1,6 @@
 # Web functional checklist
 
-[Source sheet](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYNaMj9CnnX_1UJRd4MLrhTg8_mJqhO5M/edit?gid=0#gid=0). Numbers below refer to the Checklist tab. Headings, empty rows and performance checks are excluded. A disabled test remains open. When fixing a defect, enable its test and run it unchanged. Manual checks remain separate from automated results.
+Numbers below are checklist rows. Headings, empty rows and performance checks are excluded. A disabled test remains open. When fixing a defect, enable its test and run it unchanged. Manual checks remain separate from automated results.
 
 | Rows | Automated evidence | Remaining checks |
 | --- | --- | --- |
@@ -16,6 +16,6 @@
 | 106–107 | Chromium on Linux exercises the primary paths. | Repeat open, inspect, switch views and save on Chrome, Firefox and Edge across Windows, macOS and Linux. |
 | 112–113 | Local scans stay in memory only. Reload must clear both scan and slice selection. 3D eraser tests cover Undo. | Redo depends on UI support. |
 | 119–121 | Unsupported, truncated and empty files must give an error and allow the next valid scan. | |
-| 122–123, 125–128 | No agreed byte or file-count maxima in the sheet. | At each specified maximum accept valid input, reject one byte or file above it and verify recovery. Test denied save permissions in the native download dialog. |
+| 122–123, 125–128 | No agreed byte or file-count maxima in the checklist. | At each specified maximum accept valid input, reject one byte or file above it and verify recovery. Test denied save permissions in the native download dialog. |
 
 3D tests that the app failed were removed; 3D will be tested with real DICOM files. Disabled tests and open defects: [FIX-LIST.md](FIX-LIST.md). Rows without a test: [CHECKLIST-GAPS.md](CHECKLIST-GAPS.md). The table above names the tests; a listed test may be disabled.

@@ -1,10 +1,10 @@
 # Checklist rows without a test
 
-Branch `refactor/e2e-checklist-tests`, 2026-12-24: Playwright 61 passed, 19 disabled; unit 179 passed, 19 disabled. Disabled tests and their reasons are in [FIX-LIST.md](FIX-LIST.md). Numbers are sheet rows.
+Branch `refactor/e2e-checklist-tests`, 2026-12-24: Playwright 61 passed, 19 disabled; unit 179 passed, 19 disabled. Disabled tests and their reasons are in [FIX-LIST.md](FIX-LIST.md). Numbers are checklist rows.
 
 Each group waits for a decision: needed or not.
 
-| Rows | What the sheet asks | Why there is no test |
+| Rows | What the checklist asks | Why there is no test |
 | --- | --- | --- |
 | 25 (part) | Polygon perimeter | The app shows the area only |
 | 38 | AI brain segmentation (Beta) | No expected result |
@@ -19,6 +19,6 @@ Each group waits for a decision: needed or not.
 | 53–69 | Empty rows | No description |
 | 92, 109–111, 114–116 | Performance | Out of scope |
 
-Row 112: the sheet expects the session to be restored; the agreed behavior is that reload clears it. The test follows the agreement.
+Row 112: the checklist expects the session to be restored; the agreed behavior is that reload clears it. The test follows the agreement.
 
 Manual only: drag a folder from the desktop (11), a real shared Drive link (12, 13).

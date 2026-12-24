@@ -1,6 +1,6 @@
 # Web test catalogue
 
-68 Playwright tests (`e2e-tests/tests`, listed with `playwright test --list`), the unit test files under `src`, and the planned tests from [test-proposal.md](e2e-tests/test-proposal.md). Rows refer to the Checklist tab of the source sheet; "—" means no row.
+68 Playwright tests (`e2e-tests/tests`, listed with `playwright test --list`), the unit test files under `src`, and the planned tests from [test-proposal.md](e2e-tests/test-proposal.md). Rows refer to the functional checklist; "—" means no row.
 
 **Last run (2026-12-24, branch `refactor/e2e-checklist-tests`):** Playwright 61 passed, 19 disabled. Unit 179 passed, 19 disabled. Switched-off 3D tests were removed (see FIX-LIST); tables below may still name them. Disabled tests are listed in [FIX-LIST.md](e2e-tests/FIX-LIST.md). The tables below do not yet list `checklist-tools.spec.ts`, and their known-bug and "Fixed" notes predate disabling.
 

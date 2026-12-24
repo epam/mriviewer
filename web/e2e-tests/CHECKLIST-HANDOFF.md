@@ -1,6 +1,6 @@
 # MRIViewer checklist handoff
 
-**Only goal** — Finish the [functional checklist](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYNaMj9CnnX_1UJRd4MLrhTg8_mJqhO5M/edit?gid=0#gid=0). Fix application defects as needed, enable skipped cases and get the Docker suite green. No performance tests, rebase, push or PR. Keep output minimal. Never send screenshots to chat. Local comparisons only. Follow current AGENTS.md restrictions.
+**Only goal** — Finish the functional checklist. Fix application defects as needed, enable skipped cases and get the Docker suite green. No performance tests, rebase, push or PR. Keep output minimal. Never send screenshots to chat. Local comparisons only. Follow current AGENTS.md restrictions.
 
 ## Where the work is
 
