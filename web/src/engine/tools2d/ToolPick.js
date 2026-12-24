@@ -73,18 +73,18 @@ class ToolPick {
       // z: const
       vTex.x = Math.floor((xPos + xScr * zoom) * xDim);
       vTex.y = Math.floor((yPos + yScr * zoom) * yDim);
-      vTex.z = Math.floor(sliderPosition * zDim);
+      vTex.z = Math.round(sliderPosition * (zDim - 1));
     }
     if (mode2d === Modes2d.SAGGITAL) {
       // x: const
-      vTex.x = Math.floor(sliderPosition * xDim);
+      vTex.x = Math.round(sliderPosition * (xDim - 1));
       vTex.y = Math.floor((xPos + xScr * zoom) * yDim);
       vTex.z = Math.floor((yPos + yScr * zoom) * zDim);
     }
     if (mode2d === Modes2d.CORONAL) {
       // y: const
       vTex.x = Math.floor((xPos + xScr * zoom) * xDim);
-      vTex.y = Math.floor(sliderPosition * yDim);
+      vTex.y = Math.round(sliderPosition * (yDim - 1));
       vTex.z = Math.floor((yPos + yScr * zoom) * zDim);
     }
     return vTex;
@@ -138,6 +138,9 @@ class ToolPick {
       off = off * FOUR;
       val = vol.m_dataArray[off];
     }
+    // The data used for drawing can be rescaled. Show the value stored in the file when it is known.
+    if (vol.m_sourceValueAt) val = vol.m_sourceValueAt(vTex.x, vTex.y, vTex.z);
+
     return `x: ${vTex.x.toString()}  y: ${vTex.y.toString()}  z: ${vTex.z.toString()}  val: ${val.toString()}`;
   }
 

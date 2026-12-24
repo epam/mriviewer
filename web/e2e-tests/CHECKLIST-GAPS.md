@@ -1,6 +1,6 @@
 # Checklist rows without a test
 
-Branch `refactor/e2e-checklist-tests`, 2026-12-24: Playwright 61 passed, 19 disabled; unit 179 passed, 19 disabled. Disabled tests and their reasons are in [FIX-LIST.md](FIX-LIST.md). Numbers are checklist rows.
+Branch `fix/web-checklist-failures`, 2026-12-24: Playwright 80 passed; unit 198 passed; none disabled. Open items are in [FIX-LIST.md](FIX-LIST.md). Numbers are checklist rows.
 
 Each group waits for a decision: needed or not.
 

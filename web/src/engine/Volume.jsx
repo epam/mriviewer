@@ -109,6 +109,7 @@ class Volume extends React.Component {
     const bytesPerVoxel = this.m_bytesPerVoxel;
     const bufSizeBytes = xyzDimNew * bytesPerVoxel;
     const datArrayNew = new Uint8Array(xyzDimNew * bytesPerVoxel);
+    const padded16 = this.m_dataArray16 ? new Uint16Array(xyzDimNew) : null;
     let i;
     for (i = 0; i < bufSizeBytes; i++) {
       datArrayNew[i] = 0;
@@ -138,6 +139,7 @@ class Volume extends React.Component {
             const val = this.m_dataArray[off];
             const offDst = x + yOffDst + zOffDst;
             datArrayNew[offDst] = val;
+            if (padded16) padded16[offDst] = this.m_dataArray16[off];
           } // for (x)
         } // for (y)
       } // for (z)
@@ -164,6 +166,13 @@ class Volume extends React.Component {
       } // for (z)
     }
 
+    // Padding extends the physical box without changing the size of one voxel.
+    this.m_boxSize = {
+      x: (this.m_boxSize.x / this.m_xDim) * xDimNew,
+      y: (this.m_boxSize.y / this.m_yDim) * yDimNew,
+      z: (this.m_boxSize.z / this.m_zDim) * zDimNew,
+    };
+    if (padded16) this.m_dataArray16 = padded16;
     this.m_xDim = xDimNew;
     this.m_yDim = yDimNew;
     this.m_zDim = zDimNew;

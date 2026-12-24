@@ -33,6 +33,7 @@ const ExploreTools = (props) => {
       if (!confirmClear) return;
       const gra2d = props.graphics2d;
       gra2d.clear();
+      gra2d.forceRender();
     }
   };
 

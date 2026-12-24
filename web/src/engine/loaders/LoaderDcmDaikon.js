@@ -481,8 +481,8 @@ class LoaderDcmDaikon {
       let arrSpa = tagPS.value;
       const VAL_2 = 2;
       if (arrSpa.length === VAL_2) {
-        this.m_loaderDicom.m_pixelSpacing.x = parseFloat(arrSpa[0]);
-        this.m_loaderDicom.m_pixelSpacing.y = parseFloat(arrSpa[1]);
+        this.m_loaderDicom.m_pixelSpacing.x = parseFloat(arrSpa[1]);
+        this.m_loaderDicom.m_pixelSpacing.y = parseFloat(arrSpa[0]);
       }
     }
     // read pixel spacing on z (physical dimensions)
@@ -608,6 +608,10 @@ class LoaderDcmDaikon {
       if (!copied) {
         console.log('Error: unsupported pixel layout in Daikon-decompressed Dicom');
         return LoadResult.ERROR_COMPRESSED_IMAGE_NOT_SUPPORTED;
+      }
+      slice.m_spacing = { ...this.m_loaderDicom.m_pixelSpacing };
+      if (basePosition) {
+        slice.m_positionAlongNormal = basePosition.reduce((sum, value, axis) => sum + value * sliceNormal[axis], 0) + frame * frameSpacing;
       }
       slice.m_xDim = xDim;
       slice.m_yDim = yDim;

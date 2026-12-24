@@ -34,6 +34,7 @@ export class MRIFileLoader {
     switch (fileExtension) {
       case MriExtensions.KTX:
       case MriExtensions.NII:
+      case MriExtensions.IMA:
       case MriExtensions.DCM:
       case MriExtensions.DICOM:
       case MriExtensions.ZIP:

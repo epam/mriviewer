@@ -132,10 +132,11 @@ class ToolAngle {
   }
 
   getAngle() {
-    const v1x = this.m_points[1].x - this.m_points[0].x;
-    const v1y = this.m_points[1].y - this.m_points[0].y;
-    const v2x = this.m_points[2].x - this.m_points[0].x;
-    const v2y = this.m_points[2].y - this.m_points[0].y;
+    // The sides are measured in mm: voxels are not always square.
+    const v1x = (this.m_points[1].x - this.m_points[0].x) * this.m_xPixelSize;
+    const v1y = (this.m_points[1].y - this.m_points[0].y) * this.m_yPixelSize;
+    const v2x = (this.m_points[2].x - this.m_points[0].x) * this.m_xPixelSize;
+    const v2y = (this.m_points[2].y - this.m_points[0].y) * this.m_yPixelSize;
     const dotProd = v1x * v2x + v1y * v2y;
     const v1len = Math.sqrt(v1x * v1x + v1y * v1y);
     const v2len = Math.sqrt(v2x * v2x + v2y * v2y);

@@ -60,6 +60,13 @@ export class MRIStoreService {
     this.dispatchActions(actions);
   }
 
+  public reset16BitState(): void {
+    this.dispatchActions([
+      { type: StoreActionType.SET_IS_16_BIT, is16bit: false },
+      { type: StoreActionType.SET_LOADER_DICOM, loaderDicom: null },
+    ]);
+  }
+
   public setSingleDicom(volumeSet: VolumeSet, volumeIndex: number, loaderDicom: LoaderDicom | LoaderHdr | undefined): void {
     const actions = [
       { type: StoreActionType.SET_VOLUME_SET, volumeSet },
