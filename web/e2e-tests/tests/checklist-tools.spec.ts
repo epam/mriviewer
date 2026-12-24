@@ -73,8 +73,6 @@ for (const [name, second, angle] of [
   ['an oblique angle with voxels that are not square', [30, 20], '45.000°'],
 ] as const) {
   test(`[Checklist 17, 24] measure ${name}`, async ({ home, viewer, page }) => {
-    // FIX: angles ignore the voxel size (26.6 instead of 45 degrees)
-    test.fixme(angle === '45.000°', 'angles ignore the voxel size (26.6 instead of 45 degrees)');
     const at = await openFlatScan(home, viewer, page);
     await viewer.toolbarButton('angle').click();
     await clickAll(page, [at([10, 10]), at([30, 10]), at([second[0], second[1]])]);
@@ -89,8 +87,7 @@ test('[Checklist 18, 26] measure a rectangular area', async ({ home, viewer, pag
   await expect.poll(() => canvasTexts(page)).toContain('400.00 mm^2');
 });
 
-// FIX: polygon area depends on the position of the polygon (800 instead of 400 mm^2)
-test.fixme('[Checklist 18, 25] measure the area of a polygon', async ({ home, viewer, page }) => {
+test('[Checklist 18, 25] measure the area of a polygon', async ({ home, viewer, page }) => {
   const at = await openFlatScan(home, viewer, page);
   await viewer.toolbarButton('area').click();
   const corners: Point[] = [
@@ -116,8 +113,6 @@ for (const [format, file] of [
     viewer,
     page,
   }) => {
-    // FIX: the readout shows a rescaled 8-bit value instead of the value from the file
-    test.fixme(format === 'NIfTI', 'the readout shows a rescaled 8-bit value instead of the value from the file');
     await home.openScan([file[0], file[1]]);
     await recordCanvasText(page);
     await viewer.toolbarButton('target').click();
@@ -170,8 +165,7 @@ test('[Checklist 33] the Sobel filter leaves only the edge on the screen', async
   await expect.poll(() => brightWidth(viewer)).toBeLessThan(before / 4);
 });
 
-// FIX: there is no way to switch the Sobel filter off
-test.fixme('[Checklist 33] the Sobel filter can be switched off again', async ({ home, viewer }) => {
+test('[Checklist 33] the Sobel filter can be switched off again', async ({ home, viewer }) => {
   await home.openScan(['edge.ktx', makeKtx(SOBEL_SCAN)]);
   await expect.poll(() => brightWidth(viewer)).toBeGreaterThan(0);
   const before = await brightWidth(viewer);
@@ -191,13 +185,14 @@ const HEAD_SCAN: Scan = {
   },
 };
 
-// FIX: brain detection keeps the skull of the phantom
-test.fixme('[Checklist 32] brain detection keeps the brain and removes the skull', async ({ home, viewer, page }) => {
+test('[Checklist 32] brain detection keeps the brain and removes the skull', async ({ home, viewer, page }) => {
   await home.openScan(['head.ktx', makeKtx(HEAD_SCAN)]);
   await expect.poll(() => brightWidth(viewer)).toBeGreaterThan(0);
   const skull = await brightWidth(viewer);
   test.setTimeout(120000);
   await viewer.toolbarButton('brain').click();
+  // The bar shows only after the first step of the job, so wait for it before waiting for the end.
+  await expect(page.getByRole('progressbar')).toBeVisible();
   await expect(page.getByRole('progressbar')).toBeHidden({ timeout: 90000 });
   await expect.poll(async () => brightBox(await canvasPicture(viewer.canvas), 60).width).toBeGreaterThan(0);
   await expect.poll(async () => brightBox(await canvasPicture(viewer.canvas), 60).width).toBeLessThan(skull * 0.8);

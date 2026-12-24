@@ -311,6 +311,18 @@ class LoaderDicom {
       z: this.m_imagePosMax.z - this.m_imagePosMin.z,
     };
     const TOO_MIN = 0.00001;
+    // Slice thickness can differ from the distance between slice centers. The median ignores gaps of missing slices.
+    if (slice0.m_spacing) this.m_pixelSpacing = { ...slice0.m_spacing };
+    const positions = serie.m_slices
+      .map((slice) => slice.m_positionAlongNormal)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+    const gaps = positions
+      .slice(1)
+      .map((position, i) => position - positions[i])
+      .filter((gap) => gap > TOO_MIN)
+      .sort((a, b) => a - b);
+    if (gaps.length) this.m_pixelSpacing.z = gaps[Math.floor((gaps.length - 1) / 2)];
     let zBox;
     if (Math.abs(this.m_pixelSpacing.z) > TOO_MIN) {
       zBox = this.m_pixelSpacing.z * this.m_zDim;
@@ -1184,12 +1196,10 @@ class LoaderDicom {
           offset += SIZE_DWORD;
           if (sqLength === UNDEFINED_LENGTH) {
             // item delim. tag (fffe, e00d)
-            while (
-              !(
-                (sqGroup === TAG_END_OF_ITEMS[0] && sqElement === TAG_END_OF_ITEMS[1]) ||
-                (sqGroup === TAG_END_OF_SEQUENCE[0] && sqElement === TAG_END_OF_SEQUENCE[1])
-              )
-            ) {
+            while (!(
+              (sqGroup === TAG_END_OF_ITEMS[0] && sqElement === TAG_END_OF_ITEMS[1]) ||
+              (sqGroup === TAG_END_OF_SEQUENCE[0] && sqElement === TAG_END_OF_SEQUENCE[1])
+            )) {
               const tagNew = this.getNextTag(dataView, offset);
               offset = tagNew.m_offsetEnd;
               sqGroup = dataView.getUint16(offset, little);
@@ -1412,7 +1422,7 @@ class LoaderDicom {
 
     // read tag by tag, until image tag
     let tag;
-    for (tag = this.getNextTag(dataView, offset); tag !== null; ) {
+    for (tag = this.getNextTag(dataView, offset); tag !== null;) {
       if (tag.isPixelData()) {
         pixelsTagReaded = true;
         break;

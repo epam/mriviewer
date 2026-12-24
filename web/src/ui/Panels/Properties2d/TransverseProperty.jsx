@@ -51,7 +51,7 @@ export const TransverseProperty = () => {
     graphics2d.forceRender();
   };
 
-  const start = [Math.floor(sliceRatio * slideRangeMax)];
+  const start = [Math.round(sliceRatio * slideRangeMax)];
 
   const getAriaValueText = (value) => {
     return Math.floor(value).toString();

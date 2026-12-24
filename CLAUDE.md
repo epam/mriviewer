@@ -56,7 +56,9 @@ Presentation  →  Domain  ←  Data  →  [mri-core Rust bridge]
 
 ## Git rules
 
-- Branch naming: `feat/`, `fix/`, `docs/`, `refactor/` prefixes
+- Branch naming: `<area>/<type>-<short-description>`, e.g. `web/fix-tests-checklist-failures`
+  - `<area>`: `web`, `mri-core` or `visionos` — the sub-project the branch changes; `repo` for anything else or more than one sub-project
+  - `<type>`: `feat`, `fix`, `docs`, `refactor` or `test`
 - Commits that touch `mri-core/` and `visionos/` are separate commits
 - Never commit `DicomCore.xcframework` — it is a build artifact, listed in `.gitignore`
 - ADRs in `docs/decisions/` are append-only — never edit a merged ADR

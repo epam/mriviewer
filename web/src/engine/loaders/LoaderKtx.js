@@ -278,7 +278,7 @@ export default class LoaderKtx {
     this.m_dataSize = LoaderKtx.readInt(bufBytes, bufOff);
     bufOff += SIZE_DWORD;
     const dataSizeCalculated = this.m_header.m_pixelWidth * this.m_header.m_pixelHeight * this.m_header.m_pixelDepth * bytesPerVoxel;
-    if (this.m_dataSize !== dataSizeCalculated) {
+    if (this.m_dataSize !== dataSizeCalculated || bufOff + this.m_dataSize > bufBytes.length) {
       console.log('!!! not implemented yet');
       if (callbackComplete !== undefined) {
         callbackComplete(LoadResult.WRONG_HEADER_DATA_SIZE);

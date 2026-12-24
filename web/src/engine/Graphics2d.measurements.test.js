@@ -104,8 +104,7 @@ describe('Angle', () => {
   });
 
   // Why: Voxels are rarely cubes. An angle calculated in voxels is wrong on most real scans.
-  // FIX: the angle ignores the voxel size.
-  it.skip.each(PROJECTIONS)('[T2-03] [T2-04] should use the voxel size for an oblique angle, %s', async (name, projection) => {
+  it.each(PROJECTIONS)('[T2-03] [T2-04] should use the voxel size for an oblique angle, %s', async (name, projection) => {
     const labels = await measureAngle(projection, [
       [4, 3],
       [14, 3],
@@ -133,8 +132,7 @@ describe('Rectangle area', () => {
   });
 
   // Why: The same rectangle tool must be right on every projection, not only on two of them.
-  // FIX: the height is taken from the wrong axis.
-  it.skip('[T2-06] [T2-03] should report width x height in mm^2, sagittal', async () => {
+  it('[T2-06] [T2-03] should report width x height in mm^2, sagittal', async () => {
     const labels = await measureRect(SAGITTAL, [4, 3], [16, 12]);
     expect(labels).toHaveLength(1);
     expect(labels).toEqual([expect.closeTo(12 * SAGITTAL.columnMm * 9 * SAGITTAL.rowMm, 1)]);
@@ -150,8 +148,7 @@ describe('Polygon area', () => {
   ];
 
   // Why: Real findings are in the middle of the image, so the area must not depend on the place of the shape.
-  // FIX: the area is right only for shapes that touch the edge of the image.
-  it.skip.each(PROJECTIONS)('[T2-05] [T2-03] should report the area in mm^2, %s', async (name, projection) => {
+  it.each(PROJECTIONS)('[T2-05] [T2-03] should report the area in mm^2, %s', async (name, projection) => {
     const labels = await measurePolygon(projection, CORNERS);
 
     expect(labels).toHaveLength(1);
@@ -204,27 +201,12 @@ describe('Voxel under the pointer', () => {
   );
 
   // Why: The last slice is a part of the scan like any other, and an exception stops the tool.
-  // FIX: the slice number is one too big on the last slice and reading the voxel throws.
-  it.skip('[T2-07] should show the coordinates and the value of the voxel, last slice', async () => {
+  it('[T2-07] should show the coordinates and the value of the voxel, last slice', async () => {
     const view = await open(AXIAL, Tools2dType.INTENSITY, { sliceRatio: 1 });
 
-    // Accept only this documented out-of-bounds exception, not arbitrary React errors.
-    const errors = [];
-    const onError = (event) => {
-      if (event.error?.name === 'TypeError' && /Cannot read properties of undefined \(reading 'toString'\)/.test(event.error.message)) {
-        errors.push(event.error);
-        event.preventDefault();
-      }
-    };
-    window.addEventListener('error', onError);
-    try {
-      await view.move([13, 11], AXIAL.size);
-    } finally {
-      window.removeEventListener('error', onError);
-    }
-    expect(errors).toHaveLength(1);
-    const info = await view.voxelInfo();
-    expect(info).toEqual({ x: 13, y: 11, z: Z_DIM - 1, value: voxelAt(13, 11, Z_DIM - 1) });
+    await view.move([13, 11], AXIAL.size);
+
+    expect(await view.voxelInfo()).toEqual({ x: 13, y: 11, z: Z_DIM - 1, value: voxelAt(13, 11, Z_DIM - 1) });
   });
 });
 

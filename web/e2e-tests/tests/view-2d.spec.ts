@@ -32,8 +32,7 @@ test('[T2-21] should reach every slice and show its image under the pointer', { 
 });
 
 // Why: The user reads the new slice number but still looks at the old image.
-// FIX: the image is not redrawn after a slider step
-test.fixme('[T2-21] should show the image of the slice right after a slider step', async ({ home, viewer }) => {
+test('[T2-21] should show the image of the slice right after a slider step', async ({ home, viewer }) => {
   await openSlices(home, viewer, 16);
   await viewer.sliceSlider.focus();
   await viewer.sliceSlider.press('Home');
@@ -43,8 +42,7 @@ test.fixme('[T2-21] should show the image of the slice right after a slider step
 });
 
 // Why: Rounding works for some numbers of slices and fails for others, 16 slices do not show the problem.
-// FIX: some slices cannot be reached with the slider
-test.fixme('[T2-21] should reach every slice of a scan with 40 slices', async ({ home, viewer }) => {
+test('[T2-21] should reach every slice of a scan with 40 slices', async ({ home, viewer }) => {
   await openSlices(home, viewer, 40);
 
   await walkThroughSlices(viewer, 40);

@@ -16,7 +16,7 @@ import { TEST_IDS } from '../../utils/testIds.js';
 export function UiModalSaveNifti(props) {
   const { stateVis, onHide } = props;
   const [fileName, setFileName] = useState('dump');
-  const { volumeSet, volumeIndex, volumeRenderer } = useSelector((state) => state);
+  const { volumeSet, volumeIndex, volumeRenderer, is16bit } = useSelector((state) => state);
   const onSaveNifti = () => {
     const vol = volumeSet.getVolume(volumeIndex);
 
@@ -34,10 +34,11 @@ export function UiModalSaveNifti(props) {
       pixdim2: yBox / yDim,
       pixdim3: zBox / zDim,
     };
-    let volData = vol.m_dataArray;
-    const vR = volumeRenderer;
-    if (vR !== null) {
-      volData = vR.volumeUpdater.bufferR;
+    // The preview buffer is windowed. Keep the original grayscale levels of 16-bit DICOM.
+    let volData = is16bit && vol.m_dataArray16 ? vol.m_dataArray16 : vol.m_dataArray;
+    // The 3D texture has empty edge slices and can be older than the volume. Only multi-channel volumes need it.
+    if (volumeRenderer !== null && vol.m_bytesPerVoxel !== 1) {
+      volData = volumeRenderer.volumeUpdater.bufferR;
     }
     const niiArr = SaverNifti.writeBuffer(volData, volSize);
     const textToSaveAsBlob = new Blob([niiArr], { type: 'application/octet-stream' });
