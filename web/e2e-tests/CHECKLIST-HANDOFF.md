@@ -11,10 +11,10 @@
 
 ## Resume here
 
-Current work is on branch `refactor/e2e-checklist-tests` (from `develop`), worktree `.claude/worktrees/e2e-checklist-tests`, committed, not pushed. Last run on 2026-12-24: Playwright 68/68 in Docker without retries, unit 200/200.
+Branch `refactor/e2e-checklist-tests` (from `develop`) holds tests only, no app changes. Candidate app fixes are on `fix/web-checklist-defects` (`a512754`). Do not use git worktrees.
 
 Open:
 
-- Add the planned tests from `test-proposal.md`.
-- `fix/viewer-checklist-regressions` (`f582483`) fixes the defects that are still tagged `@known-bug` here, with different `src` changes than this branch. Merging it needs a separate decision.
+- Decide the rows in `CHECKLIST-GAPS.md` and the last table of `FIX-LIST.md`.
+- Fix the defects in `FIX-LIST.md` on a separate branch.
 - NIfTI open clears border voxels; not investigated.

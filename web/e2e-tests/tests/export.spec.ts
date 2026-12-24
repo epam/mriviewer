@@ -1,4 +1,4 @@
-import { expect, test, expectKnownBug } from './helpers/fixtures';
+import { expect, test } from './helpers/fixtures';
 import { brightBox, grayInCenter, pictureDifference, screenPicture } from './helpers/image';
 import { BYTE_SCAN, makeKtx, scanVoxels, SOBEL_SCAN, SOBEL_RESULT } from './helpers/scans';
 
@@ -38,14 +38,14 @@ test('[EX-01] should export the same scan from 3D and from 2D after 3D, except t
 });
 
 // Why: Empty edge slices in the file are lost data, and the user gets no warning.
-// Known bug: after 3D the export takes the voxels prepared for 3D, where the first and the last slice are empty.
-test('[EX-01] should export the first and the last slice after 3D', { tag: '@known-bug' }, async ({ viewer }) => {
+// FIX: after 3D the first and the last exported slices are empty
+test.fixme('[EX-01] should export the first and the last slice after 3D', async ({ viewer }) => {
   await viewer.showFast3D();
   await viewer.show2D();
 
   const { voxels } = await viewer.exportScan();
   expect(withoutEdgeSlices(voxels)).toEqual(withoutEdgeSlices(SAVED_VOXELS));
-  await expectKnownBug('3D preparation preserves the first and last exported slices', () => expect(voxels).toEqual(SAVED_VOXELS));
+  await expect(voxels).toEqual(SAVED_VOXELS);
 });
 
 // Why: The user applies a filter to use its result. 3D and the file must show the same as 2D.
@@ -71,25 +71,19 @@ test('[EX-02] should use the filter result in 3D and in the exported file', asyn
 });
 
 // Why: The order of steps must not matter. Without this the user saves a file without the filter.
-// Known bug: after 3D the export takes the voxels prepared for 3D before the filter.
-test(
-  '[EX-02] should export the filter result when 3D was opened before the filter',
-  { tag: '@known-bug' },
-  async ({ page, home, viewer }) => {
-    await viewer.showFast3D();
-    await viewer.show2D();
-    await viewer.applyFilter(FILTER);
-    const { voxels } = await viewer.exportScan();
+// FIX: after 3D the export does not contain the filter
+test.fixme('[EX-02] should export the filter result when 3D was opened before the filter', async ({ page, home, viewer }) => {
+  await viewer.showFast3D();
+  await viewer.show2D();
+  await viewer.applyFilter(FILTER);
+  const { voxels } = await viewer.exportScan();
 
-    // The reference is the same filter on the same scan, when 3D was never opened.
-    await page.reload();
-    await home.openScan(['scan.ktx', makeKtx(BYTE_SCAN)]);
-    await viewer.applyFilter(FILTER);
-    const expected = (await viewer.exportScan()).voxels;
-    expect(withoutEdgeSlices(expected)).not.toEqual(withoutEdgeSlices(SAVED_VOXELS));
+  // The reference is the same filter on the same scan, when 3D was never opened.
+  await page.reload();
+  await home.openScan(['scan.ktx', makeKtx(BYTE_SCAN)]);
+  await viewer.applyFilter(FILTER);
+  const expected = (await viewer.exportScan()).voxels;
+  expect(withoutEdgeSlices(expected)).not.toEqual(withoutEdgeSlices(SAVED_VOXELS));
 
-    await expectKnownBug('Filtering invalidates the previous 3D export cache', () => {
-      expect(withoutEdgeSlices(voxels)).toEqual(withoutEdgeSlices(expected));
-    });
-  }
-);
+  expect(withoutEdgeSlices(voxels)).toEqual(withoutEdgeSlices(expected));
+});

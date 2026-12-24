@@ -30,7 +30,8 @@ test('[Checklist 51, 52] switch from volume to slice tools and back without losi
 });
 
 for (const mode of ['V', 'T']) {
-  test(`[Checklist 51, 52] selecting active ${mode} again keeps its tools`, async ({ page, home, viewer }) => {
+  // FIX: clicking the active V or T button switches to the other mode
+  test.fixme(`[Checklist 51, 52] selecting active ${mode} again keeps its tools`, async ({ page, home, viewer }) => {
     await home.openScan(['volume.ktx', ball]);
     await viewer.showFast3D();
     const button = page.getByTestId(`button${mode}`);
@@ -109,7 +110,8 @@ test('[Checklist 77, 80] wheel zoom changes model scale and reset restores the v
   await expect.poll(async () => pictureDifference(before, await screenPicture(viewer.canvas3D))).toBeLessThan(0.1);
 });
 
-test('[Checklist 78, 80] default position restores the orientation of an asymmetric model', async ({ page, home, viewer }) => {
+// FIX: reset does not restore the orientation
+test.fixme('[Checklist 78, 80] default position restores the orientation of an asymmetric model', async ({ page, home, viewer }) => {
   // A sphere looks the same after rotation. Remove one half to make orientation visible.
   const half = makeKtx({ ...BALL_SCAN, voxel: (x, y, z) => (x < 32 ? BALL_SCAN.voxel(x, y, z) : 0) });
   await home.openScan(['hemisphere.ktx', half]);

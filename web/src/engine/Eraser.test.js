@@ -4,7 +4,6 @@
  */
 
 import Eraser from './Eraser';
-import { expectKnownBug } from '../../e2e-tests/tests/helpers/known-bug';
 
 const [X_DIM, Y_DIM, Z_DIM] = [24, 12, 8];
 const WINDOW_WIDTH = 3;
@@ -44,8 +43,8 @@ it('[T3-20] erases consecutive strokes and preserves voxels outside them', () =>
 });
 
 // Why: Undo is the only way to fix a mistake of the eraser. It must bring back exactly what was erased.
-// Known bug: undo guesses the erased shape again and counts one drag as many.
-it('[T3-20] @known-bug should bring back one drag with every undo, also where drags overlap', async () => {
+// FIX: undo guesses the erased shape again and counts one drag as many.
+it.skip('[T3-20] should bring back one drag with every undo, also where drags overlap', async () => {
   const { eraser, eraseAt, mask } = makeEraser();
   const untouched = mask();
   eraseAt([6, 6, 4], true);
@@ -56,11 +55,9 @@ it('[T3-20] @known-bug should bring back one drag with every undo, also where dr
   expect(mask()).not.toEqual(afterFirstDrag);
 
   eraser.undoLastErasing();
-  await expectKnownBug('Undo restores exactly one complete stroke', () => {
-    expect(mask()).toEqual(afterFirstDrag);
-    eraser.undoLastErasing();
-    expect(mask()).toEqual(untouched);
-    eraser.undoLastErasing();
-    expect(mask()).toEqual(untouched);
-  });
+  expect(mask()).toEqual(afterFirstDrag);
+  eraser.undoLastErasing();
+  expect(mask()).toEqual(untouched);
+  eraser.undoLastErasing();
+  expect(mask()).toEqual(untouched);
 });

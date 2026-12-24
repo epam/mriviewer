@@ -1,6 +1,6 @@
 # Web functional checklist
 
-[Source sheet](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYNaMj9CnnX_1UJRd4MLrhTg8_mJqhO5M/edit?gid=0#gid=0). Numbers below refer to the Checklist tab. Headings, empty rows and performance checks are excluded. A skipped case or an assertion marked `@known-bug` remains open. When fixing a defect, remove its exemption and run the original assertion unchanged. Manual checks remain separate from automated results.
+[Source sheet](https://docs.google.com/spreadsheets/d/1AbBbMXWe1ttYNaMj9CnnX_1UJRd4MLrhTg8_mJqhO5M/edit?gid=0#gid=0). Numbers below refer to the Checklist tab. Headings, empty rows and performance checks are excluded. A disabled test remains open. When fixing a defect, enable its test and run it unchanged. Manual checks remain separate from automated results.
 
 | Rows | Automated evidence | Remaining checks |
 | --- | --- | --- |
@@ -18,16 +18,4 @@
 | 119–121 | Unsupported, truncated and empty files must give an error and allow the next valid scan. | |
 | 122–123, 125–128 | No agreed byte or file-count maxima in the sheet. | At each specified maximum accept valid input, reject one byte or file above it and verify recovery. Test denied save permissions in the native download dialog. |
 
-## Docker verification
-
-The 19-image reference series has 3.6 mm between adjacent image positions and 3 mm slice thickness. The Linux Chromium 3D reference now reflects the corrected spacing, final slice and padding. Two independent renders produced identical PNGs.
-
-### Existing failures tracked by `@known-bug`
-
-These tests still execute their unaffected assertions.
-
-- `open-files` covers stale canvas after opening a second scan.
-- `view-2d` covers delayed redraw after a slider step and unreachable slices in a 40-slice scan.
-- `Graphics2d.measurements.test.js` covers angles ignoring voxel spacing, wrong sagittal rectangle height, position-dependent polygon area and out-of-range final-slice readout.
-- `view-3d` covers Undo failing to restore erased voxels and Save losing edits on export or rebuilding the view.
-- `export` covers blank first and last slices after 3D preparation and stale export after filtering a previously rendered volume.
+Disabled tests and open defects: [FIX-LIST.md](FIX-LIST.md). Rows without a test: [CHECKLIST-GAPS.md](CHECKLIST-GAPS.md). The table above names the tests; a listed test may be disabled.

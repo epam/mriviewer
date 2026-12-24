@@ -2,7 +2,7 @@
 
 68 Playwright tests (`e2e-tests/tests`, listed with `playwright test --list`), the unit test files under `src`, and the planned tests from [test-proposal.md](e2e-tests/test-proposal.md). Rows refer to the Checklist tab of the source sheet; "—" means no row.
 
-**Last run (2026-12-24, branch `refactor/e2e-checklist-tests`):** Playwright 68 of 68 passed in Docker without retries. Unit 200 of 200 passed with `npx vitest run --dir src`. Tests marked known bug pass by asserting that the defect is still there.
+**Last run (2026-12-24, branch `refactor/e2e-checklist-tests`):** Playwright 61 passed, 25 disabled. Unit 179 passed, 21 disabled. Disabled tests are listed in [FIX-LIST.md](e2e-tests/FIX-LIST.md). The tables below do not yet list `checklist-tools.spec.ts`, and their known-bug and "Fixed" notes predate disabling.
 
 **Priority:** P1 — wrong data, lost data or a scan that cannot be opened. P2 — core interaction. P3 — appearance and layout.
 

@@ -2,7 +2,6 @@ import { test as base, expect } from '@playwright/test';
 import { openHomePage } from './page';
 import { HomePage } from './page-objects/home-page';
 import { ViewerPage2d } from './page-objects/viewer-page-2d';
-import { expectKnownBug as checkKnownBug } from './known-bug';
 
 type Fixtures = {
   noPageErrors: void;
@@ -29,9 +28,3 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
-
-/** Limit a known failure to one assertion; setup and the page-error fixture remain strict. */
-export const expectKnownBug = async (description: string, assertion: () => unknown | Promise<unknown>) => {
-  test.info().annotations.push({ type: 'known-bug', description });
-  await checkKnownBug(description, assertion);
-};

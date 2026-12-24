@@ -1,0 +1,41 @@
+# Fix list for the next branch
+
+These tests describe the correct behavior and are disabled (`test.fixme`, `it.skip`) because the app fails them. Fix the code, enable the test, run it unchanged. Each disabled test has a `// FIX:` comment.
+
+"a512754" means branch `fix/web-checklist-defects` has a candidate fix: the test, or an earlier form of it, passed with that commit.
+
+| Rows / ID | Defect | Test file | Candidate fix |
+| --- | --- | --- | --- |
+| 5 | `.ima` files are not opened | `open-files.spec.ts` | a512754 |
+| 9, FL-02 | The last file of a DICOM series is not loaded | `open-files.spec.ts`, `openFiles.test.jsx` | a512754 |
+| 9 | Only one of two DICOM series is listed | `checklist-files.spec.ts` | a512754 |
+| 118 | An unrelated file in a DICOM upload is skipped without a message | `checklist-files.spec.ts` | a512754 |
+| 97, 103 | Last slice and slice spacing are wrong in the saved file | `checklist-files.spec.ts`, `openFiles.test.jsx` | a512754 |
+| DI-01 | Pixel Spacing values are swapped | `openFiles.test.jsx` | a512754 |
+| T2-01 | Padding changes the voxel size; 16-bit image is shifted | `openFiles.test.jsx` | a512754 |
+| 119, FL-15 | A cut KTX file or DICOM series is not rejected | `openFiles.test.jsx` | a512754 |
+| FL-23 | 16-bit state and 3D export data stay after opening a second scan | `open-files.spec.ts`, `openFiles.test.jsx` | a512754 |
+| 20 | A mouse release outside the image does not stop dragging | `checklist-2d.spec.ts` | a512754 |
+| 27 | Canceling a new label removes the existing one | `checklist-2d.spec.ts` | a512754 |
+| 29 | Image is not redrawn after "Clear all" | `checklist-2d.spec.ts` | a512754 |
+| 51, 52 | Clicking the active V or T button switches the mode | `checklist-3d.spec.ts`, `ModeFast3dToolbar.test.jsx` | a512754 |
+| 78, 80 | Reset does not restore the orientation | `checklist-3d.spec.ts` | a512754 |
+| 17, 24 | Angles ignore the voxel size | `checklist-tools.spec.ts`, `Graphics2d.measurements.test.js` | none checked |
+| 18, 25 | Polygon area depends on its position | `checklist-tools.spec.ts`, `Graphics2d.measurements.test.js` | none checked |
+| 26 | Wrong rectangle height in sagittal view | `Graphics2d.measurements.test.js` | none checked |
+| 48 | NIfTI intensity is shown as a rescaled 8-bit value | `checklist-tools.spec.ts` | none checked |
+| 48 | Voxel readout fails on the last slice | `Graphics2d.measurements.test.js` | none checked |
+| 36, 37 | No redraw after a slider step; some slices unreachable | `view-2d.spec.ts` | none checked |
+| FL-23 | Previous image stays until the pointer moves | `open-files.spec.ts` | none checked |
+| EX-01, EX-02 | Export after 3D loses edge slices and the filter result | `export.spec.ts` | none checked |
+| 113, T3-20 | Eraser Undo and Save do nothing; undo counts strokes wrong | `view-3d.spec.ts`, `Eraser.test.js` | none checked |
+
+## Disabled, waiting for a decision
+
+These may be missing features rather than defects.
+
+| Row | Test | Question |
+| --- | --- | --- |
+| 32 | Brain detection keeps the brain and removes the skull | The phantom is synthetic. Is there a real reference scan and expected mask? |
+| 33 | The Sobel filter can be switched off again | The app has no toggle. Needed? |
+| 79 | Dragging with the right button moves the model | The app has no panning. Needed? |

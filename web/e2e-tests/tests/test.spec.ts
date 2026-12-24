@@ -127,8 +127,7 @@ test.describe('Displaying a 2D model', () => {
 
 type Box = { x: number; y: number; width: number; height: number };
 
-const boxesIntersect = (a: Box, b: Box) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const boxesIntersect = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 // The narrowest and the widest supported screens.
 const LAYOUT_VIEWPORTS = [

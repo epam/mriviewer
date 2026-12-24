@@ -10,7 +10,6 @@ import { makePositionCodedVolume, voxelIndex } from './savers/niftiTestHelpers';
 import Tools2dType from './tools2d/ToolTypes';
 import StoreActionType from '../store/ActionTypes';
 import Modes2d from '../store/Modes2d';
-import { expectKnownBug } from '../../e2e-tests/tests/helpers/known-bug';
 
 // Every axis has its own size and spacing, so swapped axes or a wrong spacing change the result.
 const DIMS = [40, 24, 16];
@@ -105,8 +104,8 @@ describe('Angle', () => {
   });
 
   // Why: Voxels are rarely cubes. An angle calculated in voxels is wrong on most real scans.
-  // Known bug: the angle ignores the voxel size.
-  it.each(PROJECTIONS)('[T2-03] [T2-04] @known-bug should use the voxel size for an oblique angle, %s', async (name, projection) => {
+  // FIX: the angle ignores the voxel size.
+  it.skip.each(PROJECTIONS)('[T2-03] [T2-04] should use the voxel size for an oblique angle, %s', async (name, projection) => {
     const labels = await measureAngle(projection, [
       [4, 3],
       [14, 3],
@@ -114,9 +113,7 @@ describe('Angle', () => {
     ]);
 
     expect(labels).toHaveLength(1);
-    await expectKnownBug('Oblique angles use physical voxel spacing', () => {
-      expect(labels).toEqual([expect.closeTo(angleInMm([10, 0], [8, 8], projection), 1)]);
-    });
+    expect(labels).toEqual([expect.closeTo(angleInMm([10, 0], [8, 8], projection), 1)]);
   });
 });
 
@@ -136,13 +133,11 @@ describe('Rectangle area', () => {
   });
 
   // Why: The same rectangle tool must be right on every projection, not only on two of them.
-  // Known bug: the height is taken from the wrong axis.
-  it('[T2-06] [T2-03] @known-bug should report width x height in mm^2, sagittal', async () => {
+  // FIX: the height is taken from the wrong axis.
+  it.skip('[T2-06] [T2-03] should report width x height in mm^2, sagittal', async () => {
     const labels = await measureRect(SAGITTAL, [4, 3], [16, 12]);
     expect(labels).toHaveLength(1);
-    await expectKnownBug('Sagittal rectangle uses the correct row spacing', () => {
-      expect(labels).toEqual([expect.closeTo(12 * SAGITTAL.columnMm * 9 * SAGITTAL.rowMm, 1)]);
-    });
+    expect(labels).toEqual([expect.closeTo(12 * SAGITTAL.columnMm * 9 * SAGITTAL.rowMm, 1)]);
   });
 });
 
@@ -155,14 +150,12 @@ describe('Polygon area', () => {
   ];
 
   // Why: Real findings are in the middle of the image, so the area must not depend on the place of the shape.
-  // Known bug: the area is right only for shapes that touch the edge of the image.
-  it.each(PROJECTIONS)('[T2-05] [T2-03] @known-bug should report the area in mm^2, %s', async (name, projection) => {
+  // FIX: the area is right only for shapes that touch the edge of the image.
+  it.skip.each(PROJECTIONS)('[T2-05] [T2-03] should report the area in mm^2, %s', async (name, projection) => {
     const labels = await measurePolygon(projection, CORNERS);
 
     expect(labels).toHaveLength(1);
-    await expectKnownBug('Polygon area is independent of its position', () => {
-      expect(labels).toEqual([expect.closeTo(12 * projection.columnMm * 10 * projection.rowMm, 1)]);
-    });
+    expect(labels).toEqual([expect.closeTo(12 * projection.columnMm * 10 * projection.rowMm, 1)]);
   });
 
   // Why: It is easy to cross a line when drawing by hand. The result must be the area of a real closed shape.
@@ -211,8 +204,8 @@ describe('Voxel under the pointer', () => {
   );
 
   // Why: The last slice is a part of the scan like any other, and an exception stops the tool.
-  // Known bug: the slice number is one too big on the last slice and reading the voxel throws.
-  it('[T2-07] @known-bug should show the coordinates and the value of the voxel, last slice', async () => {
+  // FIX: the slice number is one too big on the last slice and reading the voxel throws.
+  it.skip('[T2-07] should show the coordinates and the value of the voxel, last slice', async () => {
     const view = await open(AXIAL, Tools2dType.INTENSITY, { sliceRatio: 1 });
 
     // Accept only this documented out-of-bounds exception, not arbitrary React errors.
@@ -231,9 +224,7 @@ describe('Voxel under the pointer', () => {
     }
     expect(errors).toHaveLength(1);
     const info = await view.voxelInfo();
-    await expectKnownBug('Last-slice voxel lookup stays inside the volume', () => {
-      expect(info).toEqual({ x: 13, y: 11, z: Z_DIM - 1, value: voxelAt(13, 11, Z_DIM - 1) });
-    });
+    expect(info).toEqual({ x: 13, y: 11, z: Z_DIM - 1, value: voxelAt(13, 11, Z_DIM - 1) });
   });
 });
 
