@@ -1,6 +1,6 @@
 # Open items
 
-Branch `fix/web-checklist-failures`, 2026-12-24: the listed defects are fixed and their tests are enabled. The second click on the Sobel filter button restores the image (row 33).
+Branch `web/fix-tests-checklist-failures`, 2026-12-24: the listed defects are fixed and their tests are enabled. The second click on the Sobel filter button restores the image (row 33).
 
 ## Removed 3D tests
 
