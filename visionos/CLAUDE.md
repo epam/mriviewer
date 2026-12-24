@@ -110,3 +110,9 @@ When unsure which layer a file belongs to, ask: does it contain business logic (
 - Never instantiate a concrete repository or service outside `MRIViewerApp.swift`
 - Never use `ObservableObject` — use `@Observable`
 - Never use raw DICOM tag tuples — always `DICOMTag`
+
+---
+
+## No git worktrees
+
+Never create or use git worktrees. Work only in the main checkout and switch branches there.

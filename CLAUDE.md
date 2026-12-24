@@ -92,3 +92,9 @@ make docs              # generate web docs (web/ build)
 - Never commit secrets, API keys, or patient data (even synthetic)
 - Never use raw DICOM tag strings — always typed wrappers
 - Never skip writing a doc comment for a public API
+
+---
+
+## No git worktrees
+
+Never create or use git worktrees. Work only in the main checkout and switch branches there.
