@@ -249,6 +249,8 @@ test.describe('3D view', () => {
     ['out', 100],
   ] as const) {
     test(`[Checklist 77] zoom ${direction} stops at its limit`, async ({ viewer, page }) => {
+      // At the closest distance software WebGL draws the whole canvas, and one screenshot takes many seconds.
+      test.slow();
       await viewer.canvas3D.hover();
       const start = await picture(viewer);
       // Events are sent from the page: a hundred separate mouse commands take longer than the test.
@@ -260,7 +262,7 @@ test.describe('3D view', () => {
           [wheel, times]
         );
       await turnWheel(100);
-      await expect.poll(async () => pictureDifference(await picture(viewer), start)).toBeGreaterThan(0.5);
+      await expect.poll(async () => pictureDifference(await picture(viewer), start), { timeout: 45000 }).toBeGreaterThan(0.5);
       const limit = await picture(viewer);
       await turnWheel(10);
       expect(pictureDifference(await picture(viewer), limit)).toBeLessThan(0.05);
