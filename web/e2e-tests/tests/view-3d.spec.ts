@@ -10,10 +10,9 @@ const BACKGROUND = 40;
 const expect = baseExpect.configure({ timeout: 20000 });
 test.describe.configure({ timeout: 90000 });
 
-test.beforeEach(({ home }) => home.openScan(['ball.nii', makeNifti(BALL_SCAN)]));
-
 // Why: The two modes are drawn by different code, and a broken one can show an empty view without an error.
-test('[T3-01] should draw the scan in fast 3D and in full 3D', { tag: '@smoke' }, async ({ viewer }) => {
+test('[T3-01] should draw the scan in fast 3D and in full 3D', { tag: '@smoke' }, async ({ home, viewer }) => {
+  await home.openScan(['ball.nii', makeNifti(BALL_SCAN)]);
   const isDrawn = async () => brightBox(await screenPicture(viewer.canvas3D), BACKGROUND).filled;
 
   await viewer.showFast3D();
@@ -26,7 +25,8 @@ test('[T3-01] should draw the scan in fast 3D and in full 3D', { tag: '@smoke' }
 });
 
 // Why: The shape is known, so holes and wrong proportions are visible in numbers.
-test('[T3-05] should show a ball as a filled circle in surface mode', async ({ page, viewer }) => {
+test('[T3-05] should show a ball as a filled circle in surface mode', async ({ page, home, viewer }) => {
+  await home.openScan(['ball.nii', makeNifti(BALL_SCAN)]);
   await viewer.showFast3D();
   await page.getByRole('tab').getByText('I', { exact: true }).click();
 
@@ -54,9 +54,10 @@ test('[T3-13] should return to the same view after rotating there and back', asy
   };
   const changeFromStart = async () => pictureDifference(await screenPicture(viewer.canvas3D), before);
 
-  await drag(0, 150);
+  // Both drags must start on the canvas, clear of the floating settings panel.
+  await drag(0, -150);
   await expect.poll(changeFromStart).toBeGreaterThan(0.5);
-  await drag(150, 0);
+  await drag(-150, 0);
   await expect.poll(changeFromStart).toBeLessThan(0.05);
 });
 
