@@ -1,6 +1,7 @@
 import { MRIReader, mriReaderInstance } from './core/readers';
 import { MRIEventsService } from './services';
 import mriEventsService from './services/EventsService';
+import mriStoreService from './services/StoreService';
 
 export class MRIViewer {
   public mriReader: MRIReader;
@@ -12,6 +13,8 @@ export class MRIViewer {
   }
 
   read(data: File[] | string): void {
+    // The 16-bit data of the previous scan must not be used for the next one.
+    mriStoreService.reset16BitState();
     this.mriReader.read(data);
   }
 }

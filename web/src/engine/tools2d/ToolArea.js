@@ -322,7 +322,7 @@ class ToolArea {
       yScale = ySize / yDim;
     } else if (mode2d === Modes2d.SAGGITAL) {
       // x const
-      xScale = ySize / xDim;
+      xScale = ySize / yDim;
       // yScale = zSize / yDim;
       yScale = zSize / zDim;
     } else {
@@ -338,12 +338,12 @@ class ToolArea {
     for (let i = 0; i < numPoints; i++) {
       const vi = points[i];
       const vj = points[j];
-      let areaTri = (vj.x + vi.x) * (vj.y - vi.y) * xScale * yScale;
-      areaTri = areaTri > 0.0 ? areaTri : -areaTri;
+      const areaTri = (vj.x + vi.x) * (vj.y - vi.y) * xScale * yScale;
       area += areaTri;
       j = i;
     }
-    return area * 0.5;
+    // Terms keep their sign (shoelace formula), only the total is taken as positive.
+    return Math.abs(area) * 0.5;
   }
 
   /**

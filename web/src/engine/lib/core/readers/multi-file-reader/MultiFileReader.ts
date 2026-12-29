@@ -33,12 +33,21 @@ export class MultiFileReader extends SingleFileReader {
     this.files = this.getFilesOrderToRead(files);
     this.filesLength = this.files.length;
     this.setFileData(this.files[0]);
+    const dicomExtensions: string[] = ['', MriExtensions.DCM, MriExtensions.DICOM, MriExtensions.IMA];
+    if (dicomExtensions.includes(this.fileExtension)) {
+      const invalid = this.files.find((file: File) => !dicomExtensions.includes(this.getFileExtension(file)));
+      if (invalid) {
+        this.handleVolumeReadFailed(`Unsupported file in DICOM series: ${invalid.name}`);
+        return;
+      }
+    }
     this.volumeSet.addVolume(new Volume());
     this.readFile(0);
 
     switch (this.fileExtension) {
       case '':
       case MriExtensions.DICOM:
+      case MriExtensions.IMA:
       case MriExtensions.DCM:
         this.loader = new LoaderDicom(this.filesLength);
         this.store.setDicomLoader(this.loader);
@@ -56,7 +65,7 @@ export class MultiFileReader extends SingleFileReader {
   }
 
   /**
-   * Orders files based on their last modified date and filters out files that don't match the primary file extension.
+   * Orders files based on their last modified date.
    * @param {File[]} files - An array of `File` objects to be ordered.
    * @returns {File[]} An ordered array of `File` objects.
    */
@@ -68,11 +77,7 @@ export class MultiFileReader extends SingleFileReader {
       return plainFiles;
     }
 
-    return plainFiles
-      .filter((file) => {
-        return this.getFileExtension(file) === fileExtension;
-      })
-      .sort((a, b) => a.lastModified - b.lastModified);
+    return plainFiles.sort((a, b) => a.lastModified - b.lastModified);
   }
 
   /**
@@ -100,18 +105,16 @@ export class MultiFileReader extends SingleFileReader {
    * Handler for when content of a DICOM file is read.
    */
   onFileContentReadMultipleDicom(): void {
-    this.fileIndex++;
-
-    if (this.fileIndex === this.files.length) {
-      return this.callbackReadSingleDicomComplete(LoadResult.SUCCESS);
-    }
     const readStatus = this.readSliceDicomViaDaikon(this.fileReader.result);
-
-    if (readStatus === LoadResult.SUCCESS && this.fileIndex < this.filesLength) {
-      this.readFile(this.fileIndex);
-      this.fileReader.onloadend = this.onFileContentReadMultipleDicom;
+    if (readStatus !== LoadResult.SUCCESS) {
+      this.handleVolumeReadFailed(`Failed on parsing of this file: ${this.fileName}`);
+      return;
+    }
+    this.fileIndex++;
+    if (this.fileIndex === this.filesLength) {
+      this.callbackReadSingleDicomComplete(LoadResult.SUCCESS);
     } else {
-      this.handleVolumeReadFailed(`Failed on parsing of this file: ${this.fileName}.${this.fileExtension}`);
+      this.readFile(this.fileIndex);
     }
   }
 

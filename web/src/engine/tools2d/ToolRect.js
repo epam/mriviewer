@@ -151,7 +151,7 @@ class ToolRect {
       yScale = ySize / yDim;
     } else if (mode2d === Modes2d.SAGGITAL) {
       // x const
-      xScale = ySize / xDim;
+      xScale = ySize / yDim;
       yScale = zSize / zDim;
     } else {
       // y const

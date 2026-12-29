@@ -93,8 +93,7 @@ describe('DICOM series', () => {
   });
 
   // Why: A lost slice can hide a finding, and the user gets no error.
-  // FIX: the last file of a series is not parsed
-  it.skip('[FL-02] should make a slice from the last file', async () => {
+  it('[FL-02] should make a slice from the last file', async () => {
     await openDicom(mixed);
 
     const last = Array.from(openedVolume().m_dataArray16.slice(-sliceSize));
@@ -103,8 +102,7 @@ describe('DICOM series', () => {
   });
 
   // Why: All measurements use this size. Swapped values make every distance and area wrong.
-  // FIX: the two values of Pixel Spacing are swapped
-  it.skip('[FL-02] [DI-01] should take the width and the height in mm from the file', async () => {
+  it('[FL-02] [DI-01] should take the width and the height in mm from the file', async () => {
     await openDicom(mixed);
 
     const size = openedVolume().m_boxSize;
@@ -119,9 +117,7 @@ describe('DICOM series', () => {
     ['a missing slice', thickSlices().filter((_, z) => z !== 5), POSITION_SCAN.spacing[2]],
     ['a sagittal series', thickSlices({ orientation: '0\\1\\0\\0\\0\\-1', position: (mm) => `${mm}\\0\\0` }), POSITION_SCAN.spacing[2]],
     ['no positions, the thickness is used', thickSlices({ position: () => null }), THICKNESS],
-  ])('[FL-02] [T2-01] should take the distance between slices from their positions, %s', async ([name, files, expectedMm], { skip }) => {
-    // FIX: slice thickness is used instead of the slice positions
-    skip(/missing slice|sagittal series|no positions|overlapping/.test(name), 'slice thickness is used instead of the slice positions');
+  ])('[FL-02] [T2-01] should take the distance between slices from their positions, %s', async ([, files, expectedMm]) => {
     await openDicom(files.map((bytes, z) => [`slice-${z}.dcm`, bytes]));
 
     const volume = openedVolume();
@@ -177,8 +173,7 @@ describe('Sizes that are not multiples of 4', () => {
   const [columns, rows] = ODD_SCAN.dims;
 
   // Why: Many scans have such sizes. The added empty voxels must not change the measurements.
-  // FIX: padding changes the voxel size
-  it.skip('[FL-04] [T2-01] should keep the voxel size in mm', async () => {
+  it('[FL-04] [T2-01] should keep the voxel size in mm', async () => {
     expect(await openFiles([['scan.nii', makeNifti(ODD_SCAN)]])).toBe('loaded');
 
     const volume = openedVolume();
@@ -187,8 +182,7 @@ describe('Sizes that are not multiples of 4', () => {
   });
 
   // Why: A shifted image looks like a damaged scan and cannot be used.
-  // FIX: only 8-bit voxels are padded
-  it.skip('[FL-02] should show a 16-bit DICOM image without a shift', async () => {
+  it('[FL-02] should show a 16-bit DICOM image without a shift', async () => {
     await openDicom(makeDicomSeries(ODD_SCAN).map((bytes, z) => [`slice-${z}.dcm`, bytes]));
     const { loaderDicom, is16bit } = store.getState();
     const volume = openedVolume();
@@ -203,8 +197,7 @@ describe('Sizes that are not multiples of 4', () => {
 });
 
 // Why: Users open scans one after another. The state of the first scan must not break the second one.
-// FIX: 16-bit state of the previous scan remains
-it.skip('[FL-23] should show a NIfTI scan that is opened after a 16-bit DICOM series', async () => {
+it('[FL-23] should show a NIfTI scan that is opened after a 16-bit DICOM series', async () => {
   await openDicom(makeDicomSeries(POSITION_SCAN).map((bytes, z) => [`slice-${z}.dcm`, bytes]));
   await openFiles([['next.nii', makeNifti(POSITION_SCAN)]]);
   const { loaderDicom, is16bit } = store.getState();
@@ -242,8 +235,7 @@ describe('Damaged files', () => {
   });
 
   // Why: A damaged file that opens without an error shows empty slices, which look like real data.
-  // FIX: a cut file is not rejected
-  it.skip.each([
+  it.each([
     ['cut last file of a DICOM series', damagedSlices(4), /slice-4\.dcm/],
     ['cut KTX file', [['a.ktx', half(makeKtx(BYTE_SCAN))]], /data size/i],
   ])('[FL-15] [FL-17] should report an error and then open a valid file, %s', async (name, files, message) => {

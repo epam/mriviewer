@@ -124,8 +124,10 @@ class Graphics2d extends React.Component {
     this.renderReadyImage();
   }
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps) {
     if (this.m_isMounted) {
+      const changed = ['sliceRatio', 'volumeSet', 'volumeIndex'].some((key) => prevProps[key] !== this.props[key]);
+      if (changed) this.prepareImageForRender();
       this.renderReadyImage();
     }
   }
@@ -258,7 +260,7 @@ class Graphics2d extends React.Component {
       }
 
       // z slice
-      let zSlice = Math.floor(zDim * sliceRatio);
+      let zSlice = Math.round(sliceRatio * (zDim - 1));
       zSlice = zSlice < zDim ? zSlice : zDim - 1;
       const zOff = zSlice * xyDim;
       const xStep = xDim / wScreen;
@@ -350,7 +352,7 @@ class Graphics2d extends React.Component {
       }
 
       // x slice
-      let xSlice = Math.floor(xDim * sliceRatio);
+      let xSlice = Math.round(sliceRatio * (xDim - 1));
       xSlice = xSlice < xDim ? xSlice : xDim - 1;
 
       const yStep = yDim / wScreen;
@@ -445,7 +447,7 @@ class Graphics2d extends React.Component {
       }
 
       // y slice
-      let ySlice = Math.floor(yDim * sliceRatio);
+      let ySlice = Math.round(sliceRatio * (yDim - 1));
       ySlice = ySlice < yDim ? ySlice : yDim - 1;
       const yOff = ySlice * xDim;
 
@@ -755,7 +757,7 @@ class Graphics2d extends React.Component {
     // console.log(`onMouseDown. tool index = ${indexTools2d}`);
 
     this.setState({
-      stateMouseDown: true,
+      stateMouseDown: indexTools2d === Tools2dType.HAND,
       startX: evt.clientX,
       startY: evt.clientY,
     });
@@ -850,6 +852,9 @@ class Graphics2d extends React.Component {
         <canvas
           data-testid={TEST_IDS.CANVAS}
           ref={this.m_mount}
+          onPointerDown={(event) => {
+            if (this.props.indexTools2d === Tools2dType.HAND) event.currentTarget.setPointerCapture(event.pointerId);
+          }}
           onMouseDown={this.onMouseDown}
           onMouseUp={this.onMouseUp}
           onMouseMove={this.onMouseMove}

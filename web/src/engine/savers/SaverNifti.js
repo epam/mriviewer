@@ -169,7 +169,9 @@ class SaverNifti {
     SaverNifti.writeFloatToBuffer(SLOPE, arrBuf, bufOff);
     bufOff += SIZE_DWORD;
     // sclInter
-    SaverNifti.writeFloatToBuffer(INTER, arrBuf, bufOff);
+    // Shift wide unsigned values into the signed INT16 range without clipping.
+    const offset = volumeData instanceof Uint16Array && valMax > 32767 ? 32768 : 0;
+    SaverNifti.writeFloatToBuffer(INTER + offset, arrBuf, bufOff);
     bufOff += SIZE_DWORD;
     // sliceEnd
     bufOff += SIZE_SHORT;
@@ -209,9 +211,9 @@ class SaverNifti {
     bufOff += SIZE_DWORD; // last magic bytes in header
 
     const volDataUInt16 = new Uint16Array(volumeData.length);
-    const scaleTo16Bit = 4095 / 255; // Map 8-bit to 12-bit range (common in medical imaging)
+    const scaleTo16Bit = volumeData instanceof Uint16Array ? 1 : 4095 / 255;
     for (let i = 0; i < volumeData.length; i++) {
-      volDataUInt16[i] = Math.round(volumeData[i] * scaleTo16Bit);
+      volDataUInt16[i] = Math.round(volumeData[i] * scaleTo16Bit) - offset;
     }
     const bufBytes16 = new Uint16Array(arrBuf, DATA_OFFSET);
     bufBytes16.set(volDataUInt16);

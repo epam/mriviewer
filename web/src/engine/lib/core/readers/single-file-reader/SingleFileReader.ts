@@ -52,6 +52,7 @@ export class SingleFileReader extends AbstractFileReader {
   readFileData(data: ArrayBuffer) {
     switch (this.fileExtension) {
       case '':
+      case MriExtensions.IMA:
       case MriExtensions.DCM:
       case MriExtensions.DICOM:
       case MriExtensions.TXT:

@@ -27,8 +27,7 @@ test('[Checklist 8] open an Analyze HDR/IMG pair with the correct geometry and i
   expect(file.voxels).toEqual(Array.from(pixels, (value) => Math.round((value * 4095) / 255)));
 });
 
-// FIX: only one of two DICOM series is listed
-test.fixme('[Checklist 9] keep two DICOM series separately selectable', async ({ home, viewer }) => {
+test('[Checklist 9] keep two DICOM series separately selectable', async ({ home, viewer }) => {
   const other = makeDicomSeries({ ...POSITION_SCAN, dims: [40, 24, 8] });
   await home.openScan(['first.dcm', dicom], ...other.map((bytes, i): [string, Uint8Array] => [`second-${i}.dcm`, bytes]));
   await home.imageQualityModalYesButton.click();
@@ -80,8 +79,7 @@ for (const status of [200, 403]) {
   });
 }
 
-// FIX: an unrelated file in a DICOM upload is skipped without a message
-test.fixme('[Checklist 118] report an unrelated file mixed into a DICOM upload', async ({ page, home, viewer }) => {
+test('[Checklist 118] report an unrelated file mixed into a DICOM upload', async ({ page, home, viewer }) => {
   await home.selectScan(['first.dcm', dicom], ['bad.jpg', new Uint8Array([1, 2])], ['next.dcm', readFileSync(getTestFile('dcm/1-02.dcm'))]);
   await expect(page.getByText('File Read Error')).toBeVisible();
   await expect(home.imageQualityModal).toBeHidden();
@@ -122,8 +120,7 @@ test('[Checklist 100] NIfTI export retains anisotropic spacing and interior slic
   for (let i = 1; i < values.length; i++) expect(values[i]).toBeGreaterThan(values[i - 1]);
 });
 
-// FIX: the last DICOM slice and the slice spacing are wrong in the saved file
-test.fixme('[Checklist 97, 103] preserve spacing and all 19 real DICOM images in the saved volume', async ({ home, viewer }) => {
+test('[Checklist 97, 103] preserve spacing and all 19 real DICOM images in the saved volume', async ({ home, viewer }) => {
   const files = Array.from({ length: 19 }, (_, i) => `dcm/1-${String(i + 1).padStart(2, '0')}.dcm`);
   await home.open16BitsFileFromDevice(files);
   const file = await viewer.exportScan();

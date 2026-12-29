@@ -74,21 +74,20 @@ class SelectVolumeProperty extends React.Component {
           const numSlices = vol.m_zDim;
           const strSer = vol.m_seriesDescr;
           const strVo = `vol ${strSer} [${numSlices}] slices`;
-          let jsxListItem;
-          if (i === volumeIndex) {
-            jsxListItem = (
-              <p
-                key={i}
-                onClick={() => {
-                  this.onClickRow(i);
-                }}
-                data-active="true" // use a data attribute instead
-              >
-                {strVo} <UiVolIcon index={i} />{' '}
-              </p>
-            );
-          }
-          return jsxListItem;
+          const select = () => this.onClickRow(i);
+          return (
+            <p
+              key={i}
+              role="button"
+              tabIndex={0}
+              aria-pressed={i === volumeIndex}
+              data-active={i === volumeIndex ? 'true' : undefined}
+              onClick={select}
+              onKeyDown={(event) => event.key === 'Enter' && select()}
+            >
+              {strVo} <UiVolIcon index={i} />{' '}
+            </p>
+          );
         })}
       </>
     );

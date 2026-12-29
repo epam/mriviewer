@@ -14,7 +14,18 @@
 // ********************************************************
 
 import LoadResult from '../../LoadResult';
-import { BITS_IN_BYTE, KTX_GL_RED, KTX_UNSIGNED_BYTE, NIFTI_HEADER_SIZE, NIFTI_SPEC_MIN_DATA_OFFSET } from './constants';
+import {
+  BITS_IN_BYTE,
+  KTX_GL_RED,
+  KTX_UNSIGNED_BYTE,
+  NIFTI_HEADER_SIZE,
+  NIFTI_SPEC_MIN_DATA_OFFSET,
+  NIFTI_DATA_TYPE_FLOAT32,
+  NIFTI_DATA_TYPE_INT16,
+  NIFTI_DATA_TYPE_INT8,
+  NIFTI_DATA_TYPE_UINT16,
+  NIFTI_DATA_TYPE_UINT8,
+} from './constants';
 import { NiftiHeaderReader } from './NiftiHeaderReader';
 import { NiftiValidator } from './NiftiValidator';
 import { NiftiDataProcessor } from './NiftiDataProcessor';
@@ -142,8 +153,20 @@ class LoaderNifti {
     );
     this.dataProcessor.clearVolumeBorders(dataArray, xDim, yDim, zDim);
 
+    const data = new DataView(arrBuf, dataOff, dataBytes);
+    const littleEndian = this.headerReader.m_littleEndian;
+    const readValue = {
+      [NIFTI_DATA_TYPE_INT8]: (i) => data.getInt8(i),
+      [NIFTI_DATA_TYPE_UINT8]: (i) => data.getUint8(i),
+      [NIFTI_DATA_TYPE_INT16]: (i) => data.getInt16(i * 2, littleEndian),
+      [NIFTI_DATA_TYPE_UINT16]: (i) => data.getUint16(i * 2, littleEndian),
+      [NIFTI_DATA_TYPE_FLOAT32]: (i) => data.getFloat32(i * 4, littleEndian),
+    }[headerInfo.dataType];
+
     Object.assign(volDst, {
       m_xDim: xDim,
+      // Voxels added later to pad the volume are outside the file.
+      m_sourceValueAt: (x, y, z) => (x < xDim && y < yDim && z < zDim ? readValue(x + (y + z * yDim) * xDim) : 0),
       m_yDim: yDim,
       m_zDim: zDim,
       m_bytesPerVoxel: 1,

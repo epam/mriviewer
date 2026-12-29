@@ -36,8 +36,6 @@ test('[FL-01] should show progress and then the image of one DICOM file', { tag:
 // Reuse the same scan so the filename is the only difference.
 for (const extension of ['dicom', 'ima']) {
   test(`should display a DICOM slice named .${extension}`, async ({ home, viewer }) => {
-    // FIX: .ima files are not opened
-    test.fixme(extension === 'ima', '.ima files are not opened');
     await home.selectScan([`slice.${extension}`, readFileSync(getTestFile('dcm/1-01.dcm'))]);
     await expect(home.imageQualityModal).toBeVisible();
     await home.imageQualityModalYesButton.click();
@@ -54,8 +52,7 @@ for (const extension of ['dicom', 'ima']) {
 }
 
 // Why: A missing file in the list means a missing slice in the scan.
-// FIX: the last file of a DICOM series is not loaded
-test.fixme('[FL-02] should list every file of a DICOM series', async ({ page, home, viewer }) => {
+test('[FL-02] should list every file of a DICOM series', async ({ page, home, viewer }) => {
   await home.openScan(...DICOM_FILES);
   await home.imageQualityModalYesButton.click();
   await viewer.toolbarButton('report').click();
@@ -139,16 +136,14 @@ test.describe('Second scan', () => {
   });
 
   // Why: The image of the previous patient on the screen can be taken for the new one.
-  // FIX: the previous image stays on the screen
-  test.fixme('[FL-23] should show the image of the second scan', async ({ home, viewer }) => {
+  test('[FL-23] should show the image of the second scan', async ({ home, viewer }) => {
     await openSecond(home, viewer);
 
     await expect.poll(() => grayInCenter(viewer.canvas)).toBe(grayOfSlice(MIDDLE_SLICE));
   });
 
   // Why: The user would save the scan of one patient under the name of another.
-  // FIX: the export keeps data of the scan shown in 3D before
-  test.fixme('[FL-23] should export the second scan after the first one was shown in 3D', async ({ home, viewer }) => {
+  test('[FL-23] should export the second scan after the first one was shown in 3D', async ({ home, viewer }) => {
     await viewer.showFast3D();
     await viewer.show2D();
     await openSecond(home, viewer);

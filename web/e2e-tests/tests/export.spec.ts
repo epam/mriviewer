@@ -38,8 +38,7 @@ test('[EX-01] should export the same scan from 3D and from 2D after 3D, except t
 });
 
 // Why: Empty edge slices in the file are lost data, and the user gets no warning.
-// FIX: after 3D the first and the last exported slices are empty
-test.fixme('[EX-01] should export the first and the last slice after 3D', async ({ viewer }) => {
+test('[EX-01] should export the first and the last slice after 3D', async ({ viewer }) => {
   await viewer.showFast3D();
   await viewer.show2D();
 
@@ -71,8 +70,7 @@ test('[EX-02] should use the filter result in 3D and in the exported file', asyn
 });
 
 // Why: The order of steps must not matter. Without this the user saves a file without the filter.
-// FIX: after 3D the export does not contain the filter
-test.fixme('[EX-02] should export the filter result when 3D was opened before the filter', async ({ page, home, viewer }) => {
+test('[EX-02] should export the filter result when 3D was opened before the filter', async ({ page, home, viewer }) => {
   await viewer.showFast3D();
   await viewer.show2D();
   await viewer.applyFilter(FILTER);
